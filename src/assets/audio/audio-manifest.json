@@ -1,98 +1,98 @@
 {
  "ambience": {
-  "seconds": 33.0,
-  "peak_db": -9,
-  "rms_db": -24.0,
-  "bytes": 463038,
+  "seconds": 33,
+  "peak_db": -1.2,
+  "rms_db": -24.9,
+  "bytes": 330754,
   "loop": true,
   "loopStart": 0.25,
   "loopEnd": 32.25
  },
  "intro": {
-  "seconds": 22.0,
-  "peak_db": -1.5,
-  "rms_db": -18.0,
-  "bytes": 441514,
+  "seconds": 22,
+  "peak_db": -2.2,
+  "rms_db": -18.9,
+  "bytes": 309072,
   "cues": [
    0,
    3.2,
    7.4,
    11.2,
-   15.0,
+   15,
    17.6
   ]
  },
  "hover": {
   "seconds": 0.16,
-  "peak_db": -20,
-  "rms_db": -35.4,
-  "bytes": 2866
+  "peak_db": -4.2,
+  "rms_db": -34.5,
+  "bytes": 1923
  },
  "select": {
   "seconds": 0.9,
-  "peak_db": -9,
-  "rms_db": -22.5,
-  "bytes": 11643
+  "peak_db": -1.1,
+  "rms_db": -23.3,
+  "bytes": 7775
  },
  "close": {
   "seconds": 0.45,
-  "peak_db": -14,
-  "rms_db": -28.7,
-  "bytes": 6314
+  "peak_db": -2.5,
+  "rms_db": -29.1,
+  "bytes": 4222
  },
  "on": {
   "seconds": 0.4,
-  "peak_db": -13,
-  "rms_db": -27.0,
-  "bytes": 5687
+  "peak_db": -3,
+  "rms_db": -27.7,
+  "bytes": 3804
  },
  "off": {
   "seconds": 0.4,
-  "peak_db": -13,
-  "rms_db": -26.4,
-  "bytes": 5687
+  "peak_db": -3.3,
+  "rms_db": -27,
+  "bytes": 3804
  },
  "stage": {
   "seconds": 1.2,
-  "peak_db": -9,
-  "rms_db": -23.3,
-  "bytes": 15091
+  "peak_db": -2.2,
+  "rms_db": -24.1,
+  "bytes": 10074
  },
  "whoosh": {
   "seconds": 0.9,
-  "peak_db": -13,
-  "rms_db": -29.5,
-  "bytes": 11643
+  "peak_db": -2.4,
+  "rms_db": -30.3,
+  "bytes": 7775
  },
  "correct": {
   "seconds": 1.5,
-  "peak_db": -8,
-  "rms_db": -23.4,
-  "bytes": 18853
+  "peak_db": -1.7,
+  "rms_db": -24.2,
+  "bytes": 12581
  },
  "wrong": {
   "seconds": 0.8,
-  "peak_db": -11,
-  "rms_db": -22.8,
-  "bytes": 10389
+  "peak_db": -3.9,
+  "rms_db": -23.7,
+  "bytes": 6939
  },
  "complete": {
-  "seconds": 4.0,
-  "peak_db": -5,
-  "rms_db": -22.3,
-  "bytes": 48946
+  "seconds": 4,
+  "peak_db": -1.4,
+  "rms_db": -23.2,
+  "bytes": 32643
  },
  "boot": {
   "seconds": 2.2,
-  "peak_db": -14,
-  "rms_db": -26.0,
-  "bytes": 27316
+  "peak_db": -8.5,
+  "rms_db": -26.9,
+  "bytes": 18224
  },
  "heart": {
   "seconds": 1.2,
-  "peak_db": -6,
-  "rms_db": -22.3,
-  "bytes": 15091,
+  "peak_db": -6.9,
+  "rms_db": -23.2,
+  "bytes": 10074,
   "period": 1.2
  }
 }

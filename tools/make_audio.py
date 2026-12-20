@@ -87,7 +87,7 @@ wrap = np.zeros((2*n, 2))
 for at, m, p in ((3, 78, -.5), (9.5, 81, .6), (14, 76, .1), (19.2, 85, -.3), (25, 81, .4), (29, 73, -.6)): place(wrap, bell(hz(m), 4, .3), at, .1, p)
 amb = reverb(amb+wrap[:n]+wrap[n:], 4, 1.2, .5, circular=True)
 amb = np.concatenate([amb[-SR//2:], amb, amb[:SR//2]])              # half a second of itself on both sides hides encoder padding
-save('ambience', amb, -9, 112, loop=True, loopStart=.25, loopEnd=.25+L)
+save('ambience', amb, -9, 80, loop=True, loopStart=.25, loopEnd=.25+L)
 
 # ---------- score for the intro; cue times match storyboard() in app.js ----------
 CUTS = [0, 3.2, 7.4, 11.2, 15.0, 17.6]; f = silence(22)
@@ -108,13 +108,13 @@ for k in range(14): place(f, bell(hz([62, 64, 67, 71, 74, 76, 79, 83, 86, 88][k 
 r = sweep_noise(2.5, lambda u: 260*2**(4.6*u**1.6)); place(f, r*(T(2.5)/2.5)**2.4, 15.05, .55)      # riser into the reassembly
 place(f, boom(4, 120, 32), 17.55, 1.)
 for i, m in enumerate((38, 45, 50, 57, 62, 66, 69, 76)): place(f, pad(hz(m), 4.2, .02, 4, .003), 17.55, .26); place(f, bell(hz(m+24), 3.4), 17.55+i*.045, .12, (i % 3-1)*.6)
-save('intro', reverb(f, 3.2, 1.7, .42), -1.5, 160, cues=CUTS)
+save('intro', reverb(f, 3.2, 1.7, .42), -1.5, 112, cues=CUTS)
 
 # ---------- interface ----------
 def fx(name, d, parts, peak, wet=.18):
     b = silence(d)
     for x, at, g, p in parts: place(b, x, at, g, p)
-    save(name, reverb(b, 1.2, 6, wet), peak, 96)
+    save(name, reverb(b, 1.2, 6, wet), peak, 64)
 blip = lambda fr, d=.09, to=None: np.sin(2*np.pi*np.cumsum(np.linspace(fr, to or fr, int(d*SR)))/SR)*env(d, .004, d*.95, 2)
 click = lambda lo=2500, hi=7000, d=.02: band(int(d*SR), lo, hi)*np.exp(-T(d)*260)*.3
 fx('hover', .16, [(blip(1900, .05), 0, .5, 0), (click(), 0, .3, 0)], -20, .1)
@@ -127,11 +127,11 @@ s = sweep_noise(.65, lambda u: 350*2**(2.2*np.sin(np.pi*u))); fx('whoosh', .9, [
 fx('correct', 1.5, [(bell(hz(m), 1.2), i*.085, .5, (i-1)*.3) for i, m in enumerate((74, 78, 81, 86))], -8, .3)
 fx('wrong', .8, [(blip(233, .22, 208), 0, .6, 0), (blip(196, .34, 165), .17, .6, 0)], -11, .15)
 fx('complete', 4, [(pad(hz(m), 3.4, .03, 3.1, .003), 0, .25, 0) for m in (50, 57, 62, 66, 69)]+[(bell(hz(m), 2.4), i*.11, .34, (i % 3-1)*.5) for i, m in enumerate((74, 78, 81, 86, 90, 93))]+[(boom(1.8), 0, .5, 0)], -5, .4)
-save('boot', reverb(np.concatenate([silence(0), np.stack([sweep_noise(2.2, lambda u: 240*2**(3.8*u))*env(2.2, 1.2, .7, 1)]*2, 1)*.4+np.stack([np.sin(2*np.pi*np.cumsum(60+160*T(2.2)/2.2)/SR)*env(2.2, .8, .8, 1)]*2, 1)*.3]), 1.4, 4, .3), -14, 96)
+save('boot', reverb(np.concatenate([silence(0), np.stack([sweep_noise(2.2, lambda u: 240*2**(3.8*u))*env(2.2, 1.2, .7, 1)]*2, 1)*.4+np.stack([np.sin(2*np.pi*np.cumsum(60+160*T(2.2)/2.2)/SR)*env(2.2, .8, .8, 1)]*2, 1)*.3]), 1.4, 4, .3), -14, 64)
 
 # One frog heartbeat: atria, then the ventricle, then rest. Sonified for teaching; not a recording.
 t = T(1.2); thud = lambda fr, at, g, k: np.where(t >= at, np.sin(2*np.pi*(fr*(t-at)+10*np.exp(-(t-at)*28)/28))*np.exp(-np.maximum(t-at, 0)*k)*np.minimum(np.maximum(t-at, 0)/.012, 1), 0)*g
-save('heart', thud(62, .05, .55, 22)+thud(48, .30, 1., 15), -6, 96, period=1.2)
+save('heart', thud(62, .05, .55, 22)+thud(48, .30, 1., 15), -6, 64, period=1.2)
 
 json.dump(manifest, open(os.path.join(OUT, 'audio-manifest.json'), 'w'), indent=1)
 bad = [k for k, v in manifest.items() if not v['bytes'] or v['peak_db'] > -1]

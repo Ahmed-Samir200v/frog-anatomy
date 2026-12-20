@@ -8,11 +8,13 @@ An interactive 3D frog dissection lab for the browser, with Arabic and English a
 
 ## Inside the lab
 
-- **Explore** 146 selectable structures. Search for a part, toggle layers, and isolate structures to see how they fit together.
+- **Explore** 146 selectable structures. Search for a part, toggle layers, and isolate structures to see how they fit together. Selected parts have a hologram outline and scanlines.
 - **Guided dissection** walks through 11 steps with a focused 3D view and anatomy notes.
 - **Quiz** tests recognition and recall in 10 questions.
 
 Drag to rotate, scroll or pinch to zoom, and right-drag or drag with two fingers to pan. Select a structure to open its anatomy card. Use the language button to switch between Arabic and English.
+
+The default model uses smaller WebP color and material maps. The high-detail link keeps the larger color and normal maps for close inspection. Audio loads after you choose the intro or enter the lab, and the mobile layout uses lighter panel effects.
 
 ## Run locally
 

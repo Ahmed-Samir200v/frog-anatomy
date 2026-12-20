@@ -1,6 +1,61 @@
 // Visual effects: light edge where a scan cuts tissue, hologram band, projector wall, dust, scan sparks, heartbeat.
 const FX=(()=>{
-  const st={z:0,edge:0,bandZ:0,band:0}, plugs=[]; let wall=null, dust=null, sparks=null, flare=null, heart=null, beatT=0;
+  const st={z:0,edge:0,bandZ:0,band:0}; let wall=null, dust=null, sparks=null, flare=null, heart=null, beatT=0;
+  let projection=null, projectedPart=null;
+
+  function project(part){
+    if(part===projectedPart) return;
+    projectedPart=part;
+    if(!part){ projection?.setEnabled(false); return; }
+    if(!projection){
+      const material=new BABYLON.ShaderMaterial('anatomyHologram',scene,{
+        vertexSource:`
+          precision highp float;
+          attribute vec3 position;
+          attribute vec3 normal;
+          uniform mat4 worldViewProjection;
+          uniform mat4 worldView;
+          varying vec3 viewNormal;
+          varying vec3 viewPosition;
+          void main(){
+            viewNormal=mat3(worldView)*normal;
+            viewPosition=(worldView*vec4(position,1.0)).xyz;
+            gl_Position=worldViewProjection*vec4(position,1.0);
+          }`,
+        fragmentSource:`
+          precision highp float;
+          varying vec3 viewNormal;
+          varying vec3 viewPosition;
+          uniform float pixelRatio;
+          uniform float opacityScale;
+          uniform vec3 tint;
+          void main(){
+            float facing=abs(dot(normalize(viewNormal),normalize(viewPosition)));
+            float rim=pow(1.0-facing,2.2);
+            float scan=0.5+0.5*cos(gl_FragCoord.y*1.5708/pixelRatio);
+            float glow=0.12+0.18*scan+0.65*rim;
+            gl_FragColor=vec4(tint,glow*opacityScale);
+          }`
+      },{
+        attributes:['position','normal'],
+        uniforms:['worldViewProjection','worldView','pixelRatio','opacityScale','tint'],
+        needAlphaBlending:true
+      });
+      material.alphaMode=BABYLON.Engine.ALPHA_ADD;
+      material.disableDepthWrite=true;
+      material.zOffset=-2;
+      material.setFloat('pixelRatio',dpr);
+      projection=new BABYLON.Mesh('selectedAnatomyProjection',scene);
+      projection.material=material;
+      projection.isPickable=false;
+      projection.alphaIndex=2;
+    }
+    part.mesh.geometry.applyToMesh(projection);
+    projection.parent=part.mesh;
+    projection.material.backFaceCulling=part.mesh.material.backFaceCulling;
+    projection.material.setColor3('tint',C3.Lerp(C3.FromHexString(byId[part.layer].glow),new C3(.18,.85,1),.78));
+    projection.setEnabled(true);
+  }
 
   /* Added to every tissue material: a hot line at the scan plane and a soft band that sweeps the body on stage changes */
   class HoloPlugin extends BABYLON.MaterialPluginBase{
@@ -24,7 +79,7 @@ const FX=(()=>{
   const glowMat=(n,t,rgb)=>{ const m=new BABYLON.StandardMaterial(n,scene); m.disableLighting=true; m.emissiveColor=rgb; m.specularColor=C3.Black(); m.opacityTexture=t; m.backFaceCulling=false; m.disableDepthWrite=true; m.alphaMode=BABYLON.Engine.ALPHA_ADD; return m; };
 
   function build(){
-    for(const m of new Set(parts.map(p=>p.mesh.material))) plugs.push(new HoloPlugin(m));
+    for(const m of new Set(parts.map(p=>p.mesh.material))) new HoloPlugin(m);
     // Projector wall: light rising from the ring
     const wt=tex('wallT',256,(c,s)=>{ const q=c.createLinearGradient(0,0,0,s); q.addColorStop(0,'rgba(255,255,255,0)'); q.addColorStop(1,'rgba(255,255,255,.5)'); c.fillStyle=q; c.fillRect(0,0,s,s);
       for(let i=0;i<s;i+=4){ c.globalCompositeOperation='destination-out'; c.fillStyle=`rgba(0,0,0,${.15+.5*Math.random()})`; c.fillRect(i,0,3,s); } });
@@ -48,6 +103,10 @@ const FX=(()=>{
 
   function frame(dt,trayK){
     if(!wall) return;
+    if(projectedPart){
+      projection.material.setFloat('pixelRatio',dpr);
+      projection.material.setFloat('opacityScale',projectedPart.vis);
+    }
     if(bootU>=0){ bootU+=dt/2.4; if(bootU>=1) endBoot(); else { const z=C.z-S*.5+S*bootU; for(const l of LAYERS) setClip(l.id,1,z); scanAt(z,Math.min(1,(1-bootU)*6)); } }
     wall.isVisible=trayK>.01; wall.visibility=trayK*(mode==='lab'?.16:.5)*(1+pulse*1.6);
     st.band=calm?0:pulse>.02?Math.sin(Math.PI*Math.min(1,pulse)):0; st.bandZ=C.z+S*.5-S*pulse;
@@ -58,5 +117,5 @@ const FX=(()=>{
   }
   let hc=null; function heartAnchor(m,s){ if(!hc){ const b=m.getBoundingInfo().boundingBox.center; hc=V3.TransformNormal(b,BABYLON.Matrix.Compose(heart.scale0,m.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(m.rotation),V3.Zero())); }
     applyExplodeTo(heart); m.position.addInPlace(hc.scale(1-s)); }
-  return {build,scanAt,scanOff,boot,endBoot,frame,st,get alive(){ return bootU>=0||!!beatT; }};
+  return {build,project,scanAt,scanOff,boot,endBoot,frame,st,get alive(){ return bootU>=0||!!beatT; }};
 })();

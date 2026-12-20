@@ -64,7 +64,7 @@ const lite=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeig
 const V3=BABYLON.Vector3, C3=BABYLON.Color3, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas=$('#c');
 const engine=new BABYLON.Engine(canvas,true,{stencil:true,powerPreference:'high-performance'},false);
-let dpr=Math.min(devicePixelRatio||1,lite?1.6:2); engine.setHardwareScalingLevel(1/dpr);
+let dpr=Math.min(devicePixelRatio||1,lite?1.25:2); engine.setHardwareScalingLevel(1/dpr);
 const scene=new BABYLON.Scene(engine);
 scene.clearColor=new BABYLON.Color4(.02,.07,.14,1); scene.skipPointerMovePicking=true;   // hover does its own throttled pick
 const cam=new BABYLON.ArcRotateCamera('cam',0,1,1,V3.Zero(),scene);
@@ -78,7 +78,13 @@ scene.environmentTexture=BABYLON.CubeTexture.CreateFromPrefilteredData(asset('as
 BABYLON.MeshoptCompression.Configuration={decoder:{url:asset('lib/meshopt_decoder.js')}};
 let lamp=.22, lampT=.22;                // 0–1 lab lights; the title scene stays dim
 scene.imageProcessingConfiguration.toneMappingEnabled=true; scene.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
-let hl=null; try{ hl=new BABYLON.HighlightLayer('hl',scene,{blurHorizontalSize:.5,blurVerticalSize:.5}); hl.innerGlow=false; }catch(e){}
+let hl=null;
+try{
+  if(!lite){
+    hl=new BABYLON.HighlightLayer('hl',scene,{mainTextureRatio:.35,blurHorizontalSize:.5,blurVerticalSize:.5});
+    hl.innerGlow=false;
+  }
+}catch(e){}
 
 /* ---------- state ---------- */
 let trayK=1, until=0, pulse=0, holo=null, scan=null; const clips={};
@@ -86,6 +92,8 @@ const wake=(ms=lite?900:6000)=>{ until=Math.max(until,performance.now()+ms); }; 
 let parts=[], S=1, C=V3.Zero(), shadow=null, stage=[], trayRoot=null, floorY=0;
 let peel=0, peelT=0, sepT=0, radT=0, sepC=0, radC=0, dirty=true;
 let sel=null, pin=null, hover=null, isolated=null, solo=null, focus=null, spin=false; const hidden=new Set(), ghosts=new Set();
+let highlighted=null;
+const partGroups=new Map(LAYERS.map(l=>[l.id,{parts:[],groups:new Map()}]));
 
 /* Moves a part to its place in the current explode state */
 function applyExplodeTo(p){
@@ -108,7 +116,14 @@ function build(res){
     if(m.material.transparencyMode===0) m.material.transparencyMode=null;
     parts.push({mesh:m,id,info,side:sm?sm[1][0]:'',layer:layer.id,rest:m.position.clone(),inv,c0:m.getBoundingInfo().boundingBox.centerWorld.clone()});
   }
-  parts.forEach((p,i)=>p.i=i);
+  for(const [i,p] of parts.entries()){
+    p.i=i;
+    p.searchText=norm(p.info.n.join(' ')+' '+(p.info.s||'')+' '+p.id.replace(/_/g,' '));
+    const layer=partGroups.get(p.layer);
+    layer.parts.push(p);
+    if(!layer.groups.has(p.info)) layer.groups.set(p.info,[]);
+    layer.groups.get(p.info).push(p);
+  }
   cam.target=C.clone(); cam.radius=S*1.55; cam.alpha=VIEWS.home[0]; cam.beta=VIEWS.home[1];
   cam.lowerRadiusLimit=S*.06; cam.upperRadiusLimit=S*4; cam.minZ=S*.01; cam.maxZ=S*40;
   buildStage();
@@ -207,10 +222,13 @@ function reveal(p){
 
 /* ---------- selection ---------- */
 function updateHL(){
-  if(!hl) return; hl.removeAllMeshes();
-  // Glow floods a part seen through blended ones, and an isolated or uncovered part stands out without it
-  if(hover&&!Learn.task&&hover!==sel&&!isolated&&!ghosts.size&&hover.mesh.isVisible) hl.addMesh(hover.mesh,C3.White());
-  if(sel&&sel!==isolated&&!ghosts.size&&sel.mesh.isVisible) hl.addMesh(sel.mesh,C3.FromHexString('#3fd4ff'));
+  FX.project(sel?.mesh.isVisible?sel:null);
+  if(!hl) return;
+  const next=hover&&!Learn.task&&hover!==sel&&!isolated&&!ghosts.size&&hover.mesh.isVisible?hover:null;
+  if(next===highlighted) return;
+  if(highlighted) hl.removeMesh(highlighted.mesh);
+  if(next) hl.addMesh(next.mesh,C3.White());
+  highlighted=next;
 }
 /* Pin sits on the clicked point, or on the surface vertex nearest the part's centre */
 function pinFor(p,world){
@@ -249,7 +267,7 @@ function clearView(p){
 }
 function pick(p){
   ghosts.clear(); reveal(p); const v=sepT||radT?null:clearView(p); refresh();
-  select(p,{focus:true,keepGhosts:true}); if(v&&!v.first) Object.assign(focus,{alpha:v.a,beta:v.b}); $('#rail').classList.remove('open'); }
+  select(p,{focus:true,keepGhosts:true}); if(v&&!v.first) Object.assign(focus,{alpha:v.a,beta:v.b}); showRail(false); }
 function focusOn(p){
   p.mesh.computeWorldMatrix(true); const bb=p.mesh.getBoundingInfo().boundingBox;
   // aim at where the part will settle, not where it is mid-explode
@@ -278,7 +296,7 @@ function renderCard(){
 }
 function isolate(){ if(!sel||Learn.task) return; sfx(isolated===sel?'off':'on'); isolated=isolated===sel?null:sel; refresh(); $('#bI').setAttribute('aria-pressed',isolated===sel); }
 function hide(){ if(!sel||Learn.task) return; hidden.add(sel); if(isolated===sel) isolated=null; select(null); refresh(); }
-function step(d){ const a=sorted(sel.layer), keep=!!isolated, n=a[(a.indexOf(sel)+d+a.length)%a.length]; isolated=null; pick(n); if(keep) isolate(); }
+function step(d){ const a=partGroups.get(sel.layer).parts, keep=!!isolated, n=a[(a.indexOf(sel)+d+a.length)%a.length]; isolated=null; pick(n); if(keep) isolate(); }
 
 /* ---------- pointer ---------- */
 const pickP=m=>m.isPickable&&m.isVisible, byMesh=m=>parts.find(p=>p.mesh===m)||null;
@@ -297,7 +315,7 @@ scene.onPointerObservable.add(pi=>{
   }
   if(pi.type===P.POINTERTAP&&Learn.task){ Learn.tapped(hit()[0]); return; }
   if(pi.type===P.POINTERDOUBLETAP&&Learn.task) return;
-  if(pi.type===P.POINTERTAP){ const [p,at]=hit(); if(p!==sel||at) select(p,{at}); $('#rail').classList.remove('open'); }
+  if(pi.type===P.POINTERTAP){ const [p,at]=hit(); if(p!==sel||at) select(p,{at}); showRail(false); }
   if(pi.type===P.POINTERDOUBLETAP){ const [p,at]=hit(); if(p) select(p,{at,focus:true}); }
 });
 addEventListener('keydown',e=>{
@@ -309,17 +327,16 @@ addEventListener('keydown',e=>{
 /* ---------- rail ---------- */
 const paint=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min)*100+'%');
 document.addEventListener('input',e=>{ if(e.target.type==='range') paint(e.target); });
-const sorted=id=>parts.filter(p=>p.layer===id).sort((a,b)=>a.i-b.i);
 const norm=s=>s.toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 function renderLayers(){
   const q=norm($('#search').value.trim()); let any=false;
   $('#layers').innerHTML=LAYERS.map(l=>{
-    const st=ls[l.id], groups=new Map();
-    for(const p of sorted(l.id)) if(!q||norm(p.info.n.join(' ')+' '+(p.info.s||'')+' '+p.id.replace(/_/g,' ')).includes(q)) (groups.get(p.info)||groups.set(p.info,[]).get(p.info)).push(p);
-    if(q&&!groups.size) return ''; any=true; const open=q||st.open;
-    const rows=open?[...groups.values()].map(g=>{ const one=g.length===1;
-      return `<div class="pt ${one&&g[0]===sel?'sel':''}"><button data-i="${g[0].i}">${label(g[0],one)}</button>${one?'':g.map(p=>`<button class="sd ${p===sel?'sel':''}" data-i="${p.i}" aria-label="${label(p)}" title="${label(p)}">${t(p.side+'s')}</button>`).join('')}</div>`; }).join(''):'';
-    return `<div class="lay ${st.on?'':'off'}" style="--c:${l.glow}"><button class="nm" data-x="${l.id}" aria-expanded="${!!open}"><span class="ico">${IC[l.id]}</span><span class="lt">${tx(l.n)}</span><span class="ct">${sorted(l.id).length}</span>${IC.chev}</button>
+    const st=ls[l.id], {parts:layerParts,groups}=partGroups.get(l.id), open=q||st.open;
+    const visibleGroups=open?[...groups.values()].map(g=>q?g.filter(p=>p.searchText.includes(q)):g).filter(g=>g.length):[];
+    if(q&&!visibleGroups.length) return ''; any=true;
+    const rows=visibleGroups.map(g=>{ const one=g.length===1;
+      return `<div class="pt ${one&&g[0]===sel?'sel':''}"><button data-i="${g[0].i}">${label(g[0],one)}</button>${one?'':g.map(p=>`<button class="sd ${p===sel?'sel':''}" data-i="${p.i}" aria-label="${label(p)}" title="${label(p)}">${t(p.side+'s')}</button>`).join('')}</div>`; }).join('');
+    return `<div class="lay ${st.on?'':'off'}" style="--c:${l.glow}"><button class="nm" data-x="${l.id}" aria-expanded="${!!open}"><span class="ico">${IC[l.id]}</span><span class="lt">${tx(l.n)}</span><span class="ct">${layerParts.length}</span>${IC.chev}</button>
       <button class="tog" role="switch" data-e="${l.id}" aria-checked="${st.on}" aria-label="${t('toggle')}: ${tx(l.n)}" title="${t('toggle')}"></button></div>
       ${open?`<div class="sub">${q?'':`<div class="op"><label for="o-${l.id}">${t('opacity')}</label><input id="o-${l.id}" type="range" min="0.05" max="1" step="0.05" value="${st.opacity}" data-o="${l.id}"><button class="btn" data-s="${l.id}" aria-pressed="${solo===l.id}">${t('solo')}</button></div>`}${rows}</div>`:''}`;
   }).join('');
@@ -344,7 +361,11 @@ const spread=()=>{ if(ghosts.size){ghosts.clear();refresh();} if(!sel) focus={ta
 $('#sep').oninput=e=>{sepT=+e.target.value; spread();}; $('#rad').oninput=e=>{radT=+e.target.value; spread();};
 $$('[data-view]').forEach(b=>b.onclick=()=>goView(b.dataset.view,true));
 $('#rot').onclick=()=>{ spin=!spin; $('#rot').setAttribute('aria-pressed',spin); };
-$('#fab').onclick=()=>$('#rail').classList.toggle('open');
+function showRail(open){
+  $('#rail').classList.toggle('open',open);
+  $('#fab').setAttribute('aria-expanded',open);
+}
+$('#fab').onclick=()=>showRail($('#fab').getAttribute('aria-expanded')==='false');
 $('#more').onclick=()=>$('#more').setAttribute('aria-expanded',$('#dock').classList.toggle('open'));
 $('#replay').onclick=()=>playFilm();
 $('#showAll').onclick=()=>{ hidden.clear(); refresh(); };
@@ -359,7 +380,10 @@ function applyLang(){
   $('#search').placeholder=t('search'); $('#search').setAttribute('aria-label',t('search')); $('#lang').textContent=lang==='ar'?'EN':'ع'; $('#lang').setAttribute('aria-label',lang==='ar'?'English':'العربية');
   $('#stages').innerHTML=STAGES.map((s,i)=>`<button data-p="${i}">${tx(s)}</button>`).join(''); markStage();
   for(const [id,k] of [['replay','replay'],['snd','sound'],['snd2','sound'],['fs','full'],['fab','layers']]){ $('#'+id).setAttribute('aria-label',t(k)); $('#'+id).title=t(k); }
-  $('#modes').setAttribute('aria-label',t('tools')); $('#lang2').textContent=$('#lang').textContent;
+  $('#modes').setAttribute('aria-label',t('tools'));
+  $$('#modes [data-m]').forEach(b=>b.setAttribute('aria-label',t(b.dataset.m)));
+  $('#lang2').textContent=$('#lang').textContent;
+  $('#lang2').setAttribute('aria-label',$('#lang').getAttribute('aria-label'));
   renderLayers(); renderCard(); Learn.redraw();
 }
 $('#lang').onclick=$('#lang2').onclick=()=>{ lang=lang==='ar'?'en':'ar'; applyLang(); if(parts.length) refresh(); };
@@ -426,7 +450,7 @@ function setMode(m){ mode=m; document.body.className='ready '+m; cam[m==='lab'?'
 function playFilm(){
   if(calm) return enterLab();          // reduced motion: straight to the lab
   if(Learn.task) Learn.set(null,true); FX.endBoot(); Sound.drop('ambience',.8); Sound.drop('intro',.2); filmNo++;
-  const no=filmNo; Sound.unlock()?.then(()=>{ if(film&&no===filmNo) Sound.hold('intro',{at:film.i<0?0:film.shots.slice(0,film.i).reduce((s,x)=>s+x.d,0)+film.t}); });
+  const no=filmNo; Sound.unlock('intro').then(()=>{ if(film&&no===filmNo) Sound.hold('intro',{at:film.i<0?0:film.shots.slice(0,film.i).reduce((s,x)=>s+x.d,0)+film.t}); });
   resetLab(); focus=null; peel=0; refresh(); lampT=1; setMode('film'); film={i:-1,t:0,shots:storyboard()}; $('#skip').focus({preventScroll:true});
 }
 function filmStep(dt){
@@ -441,7 +465,7 @@ function filmStep(dt){
 }
 function enterLab(){
   const played=film&&film.i>=film.shots.length; if(!played) Sound.drop('intro',.5); else { const no=filmNo; setTimeout(()=>{ if(no===filmNo) Sound.drop('intro',.1); },4600); }
-  FX.endBoot(); Sound.unlock()?.then(()=>{ if(mode==='lab') Sound.hold('ambience',{gain:.8,fade:played?5:2}); });
+  FX.endBoot(); Sound.unlock('ambience').then(()=>{ if(mode==='lab') Sound.hold('ambience',{gain:.8,fade:played?5:2}); });
   film=null; scan.isVisible=false; clearClips(); $('#cut').style.opacity=0; lampT=1; resetLab(); setMode('lab'); goView('home');
 }
 
