@@ -29,6 +29,7 @@ MODEL.catch(()=>{});
 <script defer src="js/sound.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/fx.js"></script>
+<script defer src="js/guide-narration.js"></script>
 <script defer src="js/learn.js"></script>
 <script defer src="js/main.js"></script>
 </head>
@@ -36,34 +37,45 @@ MODEL.catch(()=>{});
 <canvas id="c" aria-label="3D frog model"></canvas>
 <svg id="lead" aria-hidden="true"><polyline/><circle class="b" r="9"/><circle class="a" r="3.5"/></svg>
 <div id="tip"></div>
+<h1 id="lab-title" data-t="title"></h1>
 <nav id="bar" class="sheet">
-  <button id="fab" class="btn" aria-controls="rail" aria-expanded="false"></button>
   <div id="modes" role="group"><button class="btn" data-m="explore" aria-pressed="true"></button><button class="btn" data-m="guide" aria-pressed="false"></button><button class="btn" data-m="quiz" aria-pressed="false"></button></div>
-  <button id="replay" class="btn"></button><button id="snd" class="btn"></button><button id="fs" class="btn"></button><button id="lang" class="btn"></button>
+  <button id="fab" class="btn" aria-controls="rail" aria-expanded="false"></button>
+  <button id="lang" class="btn"></button>
+  <details id="lab-menu">
+    <summary class="btn" id="menu-toggle"><span class="sr-only" data-t="more"></span></summary>
+    <div class="sheet menu-panel">
+      <button id="replay" class="btn"></button><button id="snd" class="btn"></button><button id="fs" class="btn"></button>
+    </div>
+  </details>
 </nav>
 
+<nav id="systems" class="sheet"></nav>
 <aside id="rail" class="sheet">
   <header>
-    <div class="ttl"><h1 data-t="title"></h1></div>
     <input id="search" type="search" autocomplete="off">
+    <button id="rail-close" class="btn"></button>
   </header>
   <div id="layers"></div>
 </aside>
 
 <section id="card" class="sheet" aria-live="polite" hidden></section>
 <section id="guide" class="sheet" hidden></section>
+<audio id="guide-audio" preload="none"></audio>
 
 <div id="dock" class="sheet">
-  <div class="peel"><label for="peel" data-t="dissect"></label><button id="more" class="btn" aria-expanded="false" data-t="more"></button><input id="peel" type="range" min="0" max="4" step="0.01" value="0"><div id="stages"></div></div>
-  <div class="two">
+  <div class="dock-bar"><div id="stages" role="group"></div><button id="more" class="btn" aria-controls="advanced" aria-expanded="false"></button></div>
+  <div id="advanced" hidden>
+    <label for="peel" data-t="dissect"></label><input id="peel" type="range" min="0" max="4" step="0.01" value="0">
+    <div class="two">
     <div><label for="sep" data-t="sepLayers"></label><input id="sep" type="range" min="0" max="1" step="0.01" value="0"></div>
     <div><label for="rad" data-t="sepParts"></label><input id="rad" type="range" min="0" max="1" step="0.01" value="0"></div>
-  </div>
-  <div id="tools">
+    </div><div id="tools">
     <button class="btn" data-view="dorsal" data-t="dorsal"></button><button class="btn" data-view="ventral" data-t="ventral"></button>
     <button class="btn" data-view="side" data-t="side"></button><button class="btn" data-view="head" data-t="head"></button>
     <button class="btn" id="rot" aria-pressed="false" data-t="rotate"></button><span class="sp"></span>
     <button class="btn" id="showAll" hidden></button><button class="btn" id="reset" data-t="reset"></button>
+    </div>
   </div>
 </div>
 

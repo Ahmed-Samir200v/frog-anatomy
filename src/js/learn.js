@@ -1,10 +1,10 @@
 // Learning modes: a guided dissection that follows the order of a real one, and a quiz built from the same data.
 Object.assign(T.ar,{explore:'استكشاف',guide:'تشريح موجَّه',quiz:'اختبار',back:'السابق',fwd:'التالي',finish:'إنهاء',stepOf:(a,b)=>`الخطوة ${a} من ${b}`,qOf:(a,b)=>`السؤال ${a} من ${b}`,
   find:n=>`اضغط على: ${n}`,findHint:'أدر الموديل وقرّبه كما تريد، ثم اضغط على الجزء.',name:'ما اسم الجزء المميَّز؟',right:'إجابة صحيحة',wrongFind:n=>`هذا الجزء اسمه ${n}. الجزء المطلوب مضيء الآن.`,wrongName:n=>`الإجابة الصحيحة: ${n}`,
-  score:(a,b)=>`${a} من ${b}`,done:'انتهى الاختبار',review:'راجع الأجزاء التي أخطأت فيها:',perfect:'كل إجاباتك صحيحة.',again:'اختبار جديد',sound:'الصوت',full:'ملء الشاشة',skipQ:'لا أعرف',tools:'الوضع'});
+  score:(a,b)=>`${a} من ${b}`,done:'انتهى الاختبار',review:'راجع الأجزاء التي أخطأت فيها:',perfect:'كل إجاباتك صحيحة.',again:'اختبار جديد',sound:'أصوات المختبر',full:'ملء الشاشة',skipQ:'لا أعرف',tools:'الوضع'});
 Object.assign(T.en,{explore:'Explore',guide:'Guided dissection',quiz:'Quiz',back:'Back',fwd:'Next',finish:'Finish',stepOf:(a,b)=>`Step ${a} of ${b}`,qOf:(a,b)=>`Question ${a} of ${b}`,
   find:n=>`Click the ${/^[A-Z][a-z]+ (and|or) /.test(n)?n.toLowerCase():n.charAt(0).toLowerCase()+n.slice(1)}`,findHint:'Turn and zoom the model as you like, then click the part.',name:'What is the highlighted part called?',right:'Correct',wrongFind:n=>`That is the ${n.charAt(0).toLowerCase()+n.slice(1)}. The part you were asked for is glowing now.`,wrongName:n=>`The answer is ${n.charAt(0).toLowerCase()+n.slice(1)}.`,
-  score:(a,b)=>`${a} of ${b}`,done:'Quiz finished',review:'Review the parts you missed:',perfect:'Every answer was right.',again:'New quiz',sound:'Sound',full:'Full screen',skipQ:"I don't know",tools:'Mode'});
+  score:(a,b)=>`${a} of ${b}`,done:'Quiz finished',review:'Review the parts you missed:',perfect:'Every answer was right.',again:'New quiz',sound:'Lab sounds',full:'Full screen',skipQ:"I don't know",tools:'Mode'});
 
 const STEPS=[
  ['Skin_',['ابدأ بفحص العيّنة من الخارج','Begin by examining the outside']],
@@ -25,26 +25,69 @@ const QN=10;
 
 const Learn=(()=>{
   const g=$('#guide'); let task=null, i=0, qs=[], score=0, missed=[], state='';
+  const voice=$('#guide-audio');
+  let followVoice=false, voiceKey='', voiceError=false;
   const one=id=>parts.find(p=>p.id===id), name=p=>tx(p.info.n), shuffle=a=>{ a=[...a]; for(let k=a.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; } return a; };
   const bar=(n,total,col)=>`<div class="prog" aria-hidden="true">${Array.from({length:total},(_,k)=>`<i class="${k<n?'on':''} ${col?.[k]||''}"></i>`).join('')}</div>`;
-  const nav=(b,f,fl)=>`<div class="ft"><button class="btn" id="gB" ${b?'':'disabled'}>${t('back')}</button><button class="btn pri" id="gF" ${f?'':'disabled'}>${fl}</button></div>`;
+  const nav=(b,fl)=>`<div class="ft"><button class="btn" id="gB" ${b?'':'disabled'}>${t('back')}</button><button class="btn" id="voice-toggle" aria-controls="guide-audio"></button><button class="btn pri" id="gF">${fl}</button></div><div class="voice-status" role="status"></div>`;
   const head=(sub,h,glow='#5fdcff')=>{ g.style.setProperty('--c',glow); return `<div class="hd"><div class="sys">${sub}</div><h2>${h}</h2><button id="gx" aria-label="${t('close')}">${IC.x}</button></div>`; };
-  function mount(html){ g.innerHTML=html; g.hidden=false; const x=g.querySelector('#gx'); if(x) x.onclick=()=>set(null); wake(); }
+  function mount(html){ g.innerHTML=html; g.hidden=false; const x=g.querySelector('#gx'); if(x) x.onclick=()=>{ set(null); $('[data-m="explore"]').focus(); }; wake(); }
 
   function set(mode2,quiet){
+    followVoice=false; voice.pause(); voiceKey=''; voiceError=false;
+    voice.removeAttribute('src'); voice.load(); Sound.duck(false);
     task=mode2; state=''; document.body.classList.toggle('task',!!task); document.body.classList.toggle('quiz',task==='quiz'); g.hidden=!task; mark();
-    $('#rail').classList.remove('open'); tip.style.display='none'; resetLab();
+    showRail(false); tip.style.display='none'; resetLab();
     if(task==='guide'){ i=0; step(); } else if(task==='quiz') startQuiz(); else { if(!quiet) sfx('close'); goView('home'); }
   }
   const mark=()=>$$('#modes [data-m]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m||null)===(task||'explore')));
 
+  function updateVoice(){
+    if(task!=='guide') return;
+    const button=g.querySelector('#voice-toggle');
+    if(!button) return;
+    const playing=!voice.paused&&!voice.ended;
+    button.dataset.playing=playing;
+    button.innerHTML=(playing?IC.pause:IC.play)+`<span>${t(playing?'pauseVoice':voice.ended?'replayVoice':'narrate')}</span>`;
+    g.querySelector('.voice-status').textContent=voiceError?t('voiceError'):'';
+  }
+  function syncVoice(){
+    const key=`${lang}/${STEPS[i][0].toLowerCase()}`;
+    if(key===voiceKey){ updateVoice(); return; }
+    voice.pause(); voice.removeAttribute('src'); voice.load(); Sound.duck(false);
+    voiceKey=key; voiceError=false;
+    voice.lang=lang;
+    if(followVoice) playVoice();
+    updateVoice();
+  }
+  function playVoice(){
+    const key=voiceKey;
+    if(!voice.hasAttribute('src')) voice.src=asset(`assets/narration/${key}.mp3`);
+    voiceError=false; followVoice=true;
+    voice.play().then(updateVoice).catch(error=>{
+      if(task!=='guide'||key!==voiceKey||error.name==='AbortError') return;
+      voiceError=true; followVoice=false; updateVoice();
+    });
+  }
+  voice.addEventListener('playing',()=>{ Sound.duck(true); updateVoice(); });
+  for(const event of ['pause','ended','emptied','error']) voice.addEventListener(event,()=>{ Sound.duck(false); updateVoice(); });
+
   /* ---- guided dissection ---- */
-  function step(){ const p=one(STEPS[i][0]), side=STEPS[i][2]; isolated=null; pick(p); if(p.layer==='skin') goView('home'); if(side) alone(p,side); drawStep(); }
+  function step(){ const p=one(STEPS[i][0]), side=STEPS[i][2]; drawStep(); isolated=null; pick(p); if(p.layer==='skin') goView('home'); if(side) alone(p,side); }
   function alone(p,side){ ghosts.clear(); isolated=p; refresh(); Object.assign(focus,{alpha:VIEWS[side][0],beta:VIEWS[side][1]}); }
   function drawStep(){
     const p=one(STEPS[i][0]), L=byId[p.layer], d=p.info, row=k=>d[k]?`<dt>${t(k)}</dt><dd>${tx(d[k])}</dd>`:'';
-    mount(head(`${IC[L.id]}${t('stepOf')(i+1,STEPS.length)}`,tx(STEPS[i][1]),L.glow)+`<div class="bd"><p class="lead">${name(p)}</p><dl>${row('w')}${row('f')}${d.o?row('o')+row('i'):''}${row('a')}</dl>${d.k?`<p class="note">${tx(d.k)}</p>`:''}</div>`+bar(i+1,STEPS.length)+nav(i>0,true,i<STEPS.length-1?t('fwd'):t('finish')));
-    $('#gB').onclick=()=>{ i--; step(); }; $('#gF').onclick=()=>{ if(++i<STEPS.length) step(); else { i=0; set(null,true); sfx('complete'); } };
+    mount(head(`${IC[L.id]}${t('stepOf')(i+1,STEPS.length)}`,tx(STEPS[i][1]),L.glow)+
+      `<div class="bd"><p class="summary">${GUIDE_NARRATION[STEPS[i][0]][lang]}</p>
+      <details class="info-details"><summary>${name(p)} ${IC.chev}</summary><dl>${row('w')}${row('f')}${row('o')}${row('i')}${row('a')}</dl>${d.k?`<p class="note">${tx(d.k)}</p>`:''}</details></div>`+
+      bar(i+1,STEPS.length)+nav(i>0,i<STEPS.length-1?t('fwd'):t('finish')));
+    syncVoice();
+    $('#voice-toggle').onclick=()=>{
+      if(!voice.paused&&!voice.ended){ followVoice=false; voice.pause(); updateVoice(); }
+      else playVoice();
+    };
+    $('#gB').onclick=()=>{ i--; step(); $(i?'#gB':'#gF').focus({preventScroll:true}); };
+    $('#gF').onclick=()=>{ if(++i<STEPS.length){ step(); $('#gF').focus({preventScroll:true}); } else { i=0; set(null,true); sfx('complete'); $('[data-m="explore"]').focus(); } };
   }
 
   /* ---- quiz ---- */
@@ -83,6 +126,6 @@ const Learn=(()=>{
     $('#gF').onclick=()=>set('quiz'); $('#gE').onclick=()=>set(null);
     g.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const p=one(b.dataset.r); set(null,true); pick(p); });
   }
-  $('#modes').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) set(b.dataset.m==='explore'?null:b.dataset.m); });
+  $('#modes').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b&&b.dataset.m!==(task||'explore')) set(b.dataset.m==='explore'?null:b.dataset.m); });
   return {set,tapped,_force(id,kind){ qs[i]={id,kind,ok:null,opts:[id]}; ask(); },get task(){return task;},get asking(){return task==='quiz';},get _q(){return qs[i];},get _s(){return {i,score,state,missed,n:qs.length};},redraw(){ mark(); if(task==='guide') drawStep(); else if(task==='quiz'&&qs.length) drawQ(); }};
 })();

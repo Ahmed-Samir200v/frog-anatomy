@@ -18,6 +18,8 @@ const T={
   film:n=>['A complete specimen of a male frog','The scan lifts the skin to show the muscles','Beneath them: nerves, vessels, viscera and bone',`${n} parts, each with its name and function`,'The specimen is ready to dissect'],
   noRes:'No part has that name. Try the Arabic, English or Latin name.',loading:'Preparing the specimen',fail:'The model could not be loaded. Serve this folder over http, then reopen the page.'}
 };
+Object.assign(T.ar,{guideShort:'الدليل',controls:'أدوات العرض',details:'التفاصيل',menu:'خيارات المختبر',narrate:'استمع',pauseVoice:'إيقاف مؤقت',replayVoice:'أعد الاستماع',voiceError:'تعذّر تشغيل التسجيل. اضغط للاستماع مجددًا أو اقرأ النص المكتوب.'});
+Object.assign(T.en,{guideShort:'Guide',controls:'View controls',details:'Details',menu:'Lab options',narrate:'Listen',pauseVoice:'Pause',replayVoice:'Replay',voiceError:'Audio could not play. Try again or read the transcript above.'});
 let lang='ar'; const t=k=>T[lang][k], tx=a=>a[lang==='ar'?0:1];
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const glyph=d=>`<svg class="gl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -26,6 +28,10 @@ const IC={
  guide:glyph('<path d="M4 20l4.500-4.500M8 16l9.500-12c2 .500 3 2 2.500 4L11 17z"/>'),
  quiz:glyph('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M12 16.500v.100"/>'),
  film:glyph('<path d="M4 5h16v14H4zM10 9l5 3-5 3z"/>'), full:glyph('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), layers:glyph('<path d="M12 4l9 4.500-9 4.500-9-4.500zM3 13l9 4.500 9-4.500"/>'),
+ search:glyph('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'),
+ menu:glyph('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+ sliders:glyph('<path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>'),
+ play:glyph('<path d="m8 5 11 7-11 7z"/>'),pause:glyph('<path d="M9 5v14m6-14v14"/>'),
  sound:glyph('<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>'), mute:glyph('<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>'),
  skin:glyph('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'),
  muscle:glyph('<path d="M3 21l3-3M21 3l-3 3M6 18C5 11 11 5 18 6c1 7-5 13-12 12zM8.5 15.5l7-7M8 12l4-4M12 16l4-4"/>'),
@@ -53,7 +59,7 @@ const LAYERS=[
  {id:'skel',  node:'Skeleton_system_',          color:'#cfc19a',glow:'#f0e6c4',rank:4,sep:-2, n:['الهيكل العظمي','Skeleton']},
  {id:'teeth', node:'Teeth_',                    color:'#f2efe4',glow:'#ffffff',rank:4,sep:-2, n:['الأسنان','Teeth']},
 ];
-const STAGES=[['الجلد','Skin'],['العضلات','Muscles'],['الأوعية والأعصاب','Vessels, nerves'],['الأحشاء','Viscera'],['الهيكل','Skeleton']];
+const STAGES=[['الجلد','Skin'],['العضلات','Muscles'],['الأوعية','Vessels'],['الأعضاء','Organs'],['العظام','Bones']];
 const byNode=Object.fromEntries(LAYERS.map(l=>[l.node,l])), byId=Object.fromEntries(LAYERS.map(l=>[l.id,l]));
 const ls=Object.fromEntries(LAYERS.map(l=>[l.id,{on:true,opacity:1,open:false}]));
 
@@ -210,7 +216,9 @@ function applyExplode(){
 }
 const stageHit=v=>{ if(Math.round(v)!==Math.round(peelT)){ pulse=1; if(mode==='lab') sfx('stage',{rate:1+Math.round(v)*.07}); } };
 function setPeel(v,now){ stageHit(v); peelT=v; $('#peel').value=v; paint($('#peel')); wake(); if(now||calm){peel=v; refresh();} markStage(); }
-function markStage(){ $$('#stages button').forEach((b,i)=>b.classList.toggle('on',i===Math.round(peelT))); }
+function markStage(){ $$('#stages button').forEach((b,i)=>{
+  const active=i===Math.round(peelT); b.classList.toggle('on',active); b.setAttribute('aria-pressed',active);
+}); }
 /* Make a part picked from a list actually visible: turn its layer on and peel exactly down to it */
 function reveal(p){
   hidden.delete(p); ls[p.layer].on=true; if(ls[p.layer].opacity<.3) ls[p.layer].opacity=1;
@@ -285,9 +293,11 @@ function renderCard(){
   c.innerHTML=`<div class="hd"><div class="sys">${IC[L.id]}${tx(L.n)}</div><h2>${label(sel)}</h2>
     <p class="sci">${lang==='ar'?`<span dir="ltr">${d.n[1]}</span>`:''}${d.s&&d.s!==d.n[1]?`${lang==='ar'?'<br>':''}<i dir="ltr" lang="la">${d.s}</i>`:''}</p>
     <button id="x" aria-label="${t('close')}">${IC.x}</button></div>
-   <div class="bd"><dl>${row('w')}${row('f')}${d.o?`<div class="att"><div>${row('o')}</div><div>${row('i')}</div></div>`:''}${row('a')}</dl>
+   <div class="bd"><p class="summary">${tx(d.f||d.a||d.w||d.n)}</p>
+    <details class="info-details"><summary>${t('details')}${IC.chev}</summary>
+    <dl>${row('w')}${row('o')}${row('i')}${d.f?row('a'):''}</dl>
     ${d.k?`<p class="note">${tx(d.k)}</p>`:''}
-    <p class="src">${t('src')} <a href="https://www.gutenberg.org/ebooks/77560" target="_blank" rel="noopener"><bdi>Ecker, The Anatomy of the Frog (1889)</bdi></a></p></div>
+    <p class="src">${t('src')} <a href="https://www.gutenberg.org/ebooks/77560" target="_blank" rel="noopener"><bdi>Ecker, The Anatomy of the Frog (1889)</bdi></a></p></details></div>
    <div class="ft"><button class="btn nav" id="bP" aria-label="${t('prev')}">${IC.prev}</button><button class="btn" id="bF">${t('focus')}</button>
     <button class="btn" id="bI" aria-pressed="${isolated===sel}">${t('isolate')}</button><button class="btn" id="bH">${t('hide')}</button>
     <button class="btn nav" id="bN" aria-label="${t('next')}">${IC.next}</button></div>`;
@@ -342,6 +352,7 @@ function renderLayers(){
   }).join('');
   if(!any) $('#layers').innerHTML=`<p class="none">${t('noRes')}</p>`;
   $$('#layers input[type=range]').forEach(paint);
+  markSystems();
 }
 $('#layers').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
@@ -364,9 +375,40 @@ $('#rot').onclick=()=>{ spin=!spin; $('#rot').setAttribute('aria-pressed',spin);
 function showRail(open){
   $('#rail').classList.toggle('open',open);
   $('#fab').setAttribute('aria-expanded',open);
+  markSystems();
+  wake();
 }
-$('#fab').onclick=()=>showRail($('#fab').getAttribute('aria-expanded')==='false');
-$('#more').onclick=()=>$('#more').setAttribute('aria-expanded',$('#dock').classList.toggle('open'));
+function markSystems(){
+  $$('#systems [data-layer]').forEach(button=>button.setAttribute('aria-pressed',
+    $('#rail').classList.contains('open')&&ls[button.dataset.layer].open));
+}
+$('#fab').onclick=()=>{
+  const open=$('#fab').getAttribute('aria-expanded')==='false';
+  showRail(open);
+  if(open) $('#search').focus();
+};
+$('#rail-close').onclick=()=>{ showRail(false); $('#fab').focus(); };
+$('#systems').onclick=e=>{
+  const button=e.target.closest('[data-layer]');
+  if(!button) return;
+  if(button.getAttribute('aria-pressed')==='true') return showRail(false);
+  $('#search').value='';
+  for(const l of LAYERS) ls[l.id].open=l.id===button.dataset.layer;
+  renderLayers(); showRail(true);
+  $('#layers .nm[aria-expanded=true]')?.focus({preventScroll:true});
+};
+$('#more').onclick=()=>{
+  const advanced=$('#advanced');
+  advanced.hidden=!advanced.hidden;
+  $('#more').setAttribute('aria-expanded',!advanced.hidden);
+};
+document.addEventListener('click',e=>{ if(!$('#lab-menu').contains(e.target)) $('#lab-menu').open=false; });
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if($('#lab-menu').open){ $('#lab-menu').open=false; $('#menu-toggle').focus(); e.stopImmediatePropagation(); }
+  else if($('#rail').classList.contains('open')){ showRail(false); $('#fab').focus(); e.stopImmediatePropagation(); }
+  else if(!$('#advanced').hidden&&!sel&&!Learn.task){ $('#more').click(); $('#more').focus(); e.stopImmediatePropagation(); }
+},{capture:true});
 $('#replay').onclick=()=>playFilm();
 $('#showAll').onclick=()=>{ hidden.clear(); refresh(); };
 function resetLab(){
@@ -379,7 +421,13 @@ function applyLang(){
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   $('#search').placeholder=t('search'); $('#search').setAttribute('aria-label',t('search')); $('#lang').textContent=lang==='ar'?'EN':'ع'; $('#lang').setAttribute('aria-label',lang==='ar'?'English':'العربية');
   $('#stages').innerHTML=STAGES.map((s,i)=>`<button data-p="${i}">${tx(s)}</button>`).join(''); markStage();
-  for(const [id,k] of [['replay','replay'],['snd','sound'],['snd2','sound'],['fs','full'],['fab','layers']]){ $('#'+id).setAttribute('aria-label',t(k)); $('#'+id).title=t(k); }
+  for(const [id,k] of [['snd','sound'],['snd2','sound'],['fab','search'],['rail-close','close'],['more','controls'],['menu-toggle','menu']]){ $('#'+id).setAttribute('aria-label',t(k)); $('#'+id).title=t(k); }
+  $('#snd span').textContent=t('sound');
+  for(const [id,k,icon] of [['replay','replay','film'],['fs','full','full']]) $('#'+id).innerHTML=IC[icon]+`<span>${t(k)}</span>`;
+  $('#stages').setAttribute('aria-label',t('dissect'));
+  $('#systems').setAttribute('aria-label',t('layers'));
+  $('#systems').innerHTML=LAYERS.map(l=>`<button type="button" class="btn" data-layer="${l.id}" aria-controls="rail" aria-label="${tx(l.n)}" title="${tx(l.n)}" style="--layer:${l.glow}">${IC[l.id]}</button>`).join('');
+  markSystems();
   $('#modes').setAttribute('aria-label',t('tools'));
   $$('#modes [data-m]').forEach(b=>b.setAttribute('aria-label',t(b.dataset.m)));
   $('#lang2').textContent=$('#lang').textContent;
@@ -394,9 +442,9 @@ const panel=()=>Learn.task?$('#guide'):$('#card');       // the sheet that descr
 function freeArea(){
   const W=innerWidth, H=innerHeight;
   if(mode!=='lab') return {l:0,r:W,a:0,b:mode==='title'?H*.6:H,W,H,f:1};
-  const vis=e=>e&&e.offsetParent!==null||getComputedStyle(e).position==='fixed'&&e.getClientRects().length; let l=0,r=W,b=H; const dk=$('#dock'), a=$('#bar').getBoundingClientRect().bottom;
+  const vis=e=>e.getClientRects().length>0; let l=0,r=W,b=H; const dk=$('#dock'), a=$('#bar').getBoundingClientRect().bottom;
   if(!phone()){ for(const e of [$('#rail'),panel()]) if(vis(e)){ const q=e.getBoundingClientRect(); if(q.left+q.width/2<W/2) l=Math.max(l,q.right); else r=Math.min(r,q.left); } if(vis(dk)) b=dk.getBoundingClientRect().top; }
-  else { const e=vis(panel())?panel():dk; b=e.getBoundingClientRect().top; }
+  else { const e=vis(panel())?panel():dk; if(vis(e)) b=e.getBoundingClientRect().top; }
   return {l,r,a,b,W,H,f:Math.max(Math.min((r-l)/H,(b-a)/H),.3)};
 }
 function frameOffset(k){
