@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04101f">
+<meta name="description" content="مختبر تشريح ضفدع تفاعلي ثلاثي الأبعاد. An interactive 3D frog dissection lab.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Frog Anatomy · تشريح الضفدع">
+<meta property="og:description" content="Explore 146 anatomy structures in a bilingual interactive 3D frog dissection lab.">
+<meta property="og:url" content="https://ahmed-samir200v.github.io/frog-anatomy/">
+<meta property="og:image" content="https://ahmed-samir200v.github.io/frog-anatomy/assets/img/keyart.jpg">
+<title>تشريح الضفدع · Frog Anatomy</title>
+<link rel="icon" href="assets/img/icon-192.png"><link rel="apple-touch-icon" href="assets/img/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<script>
+// asset() is the single place a file path becomes a URL; the one-file preview swaps in embedded copies here.
+const asset=p=>window.EMBED?.[p]??p;
+// Start the model download at once, in parallel with the 3D engine. ?m=hq loads the high-detail model.
+const FILE=asset(new URLSearchParams(location.search).get('m')==='hq'?'assets/models/frog_anatomy_hq.glb':'assets/models/frog_anatomy_web.glb');
+const MODEL=(async()=>{ const r=await fetch(FILE); if(!r.ok) throw Error(FILE+' '+r.status); const n=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[]; let got=0;
+  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; if(n) document.documentElement.style.setProperty('--load',Math.min(got/n,1)); }
+  const out=new Uint8Array(got); let o=0; for(const p of parts){ out.set(p,o); o+=p.length; } return out; })();
+MODEL.catch(()=>{});
+</script>
+<link rel="stylesheet" href="css/style.css">
+<script defer src="lib/babylon.js"></script>
+<script defer src="lib/babylonjs.loaders.min.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/sound.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/fx.js"></script>
+<script defer src="js/learn.js"></script>
+<script defer src="js/main.js"></script>
+</head>
+<body class="title">
+<canvas id="c" aria-label="3D frog model"></canvas>
+<svg id="lead" aria-hidden="true"><polyline/><circle class="b" r="9"/><circle class="a" r="3.5"/></svg>
+<div id="tip"></div>
+<nav id="bar" class="sheet">
+  <button id="fab" class="btn"></button>
+  <div id="modes" role="group"><button class="btn" data-m="explore" aria-pressed="true"></button><button class="btn" data-m="guide" aria-pressed="false"></button><button class="btn" data-m="quiz" aria-pressed="false"></button></div>
+  <button id="replay" class="btn"></button><button id="snd" class="btn"></button><button id="fs" class="btn"></button><button id="lang" class="btn"></button>
+</nav>
+
+<aside id="rail" class="sheet">
+  <header>
+    <div class="ttl"><h1 data-t="title"></h1></div>
+    <input id="search" type="search" autocomplete="off">
+  </header>
+  <div id="layers"></div>
+</aside>
+
+<section id="card" class="sheet" aria-live="polite" hidden></section>
+<section id="guide" class="sheet" hidden></section>
+
+<div id="dock" class="sheet">
+  <div class="peel"><label for="peel" data-t="dissect"></label><button id="more" class="btn" aria-expanded="false" data-t="more"></button><input id="peel" type="range" min="0" max="4" step="0.01" value="0"><div id="stages"></div></div>
+  <div class="two">
+    <div><label for="sep" data-t="sepLayers"></label><input id="sep" type="range" min="0" max="1" step="0.01" value="0"></div>
+    <div><label for="rad" data-t="sepParts"></label><input id="rad" type="range" min="0" max="1" step="0.01" value="0"></div>
+  </div>
+  <div id="tools">
+    <button class="btn" data-view="dorsal" data-t="dorsal"></button><button class="btn" data-view="ventral" data-t="ventral"></button>
+    <button class="btn" data-view="side" data-t="side"></button><button class="btn" data-view="head" data-t="head"></button>
+    <button class="btn" id="rot" aria-pressed="false" data-t="rotate"></button><span class="sp"></span>
+    <button class="btn" id="showAll" hidden></button><button class="btn" id="reset" data-t="reset"></button>
+  </div>
+</div>
+
+<div id="cut"></div>
+<div id="film"><p id="cap" aria-live="polite"></p><button id="skip" class="btn" data-t="skip"></button></div>
+<main id="title">
+  <button id="lang2" class="btn"></button><button id="snd2" class="btn"></button>
+  <h2 data-t="title">تشريح الضفدع</h2><p data-t="kicker">مختبر تشريح تفاعلي ثلاثي الأبعاد</p>
+  <div id="load" role="status" data-t="loading">جارٍ تجهيز العينة</div>
+  <div id="go"><button id="start" class="btn" data-t="start" disabled></button><button id="straight" class="btn" data-t="straight" disabled></button></div>
+</main>
+</body>
+</html>
