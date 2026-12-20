@@ -4,7 +4,19 @@ An interactive 3D frog dissection lab for the browser, with Arabic and English a
 
 **[Open the live demo](https://ahmed-samir200v.github.io/frog-anatomy/)** · [High-detail model](https://ahmed-samir200v.github.io/frog-anatomy/?m=hq)
 
-![Frog Anatomy project artwork](src/assets/img/keyart.jpg)
+## Live demo screenshots
+
+### Explore a structure
+
+![The heart selected in Explore mode, with the 3D specimen and its anatomy card visible](docs/screenshots/heart-hologram.jpg)
+
+### Follow the guided dissection
+
+![Guided dissection step two showing the abdominal muscles and an anatomy explanation](docs/screenshots/guided-dissection.jpg)
+
+### Take the quiz in Arabic on mobile
+
+<img src="docs/screenshots/arabic-quiz.jpg" alt="Arabic quiz on a mobile screen with the 3D frog specimen and quiz controls" width="330">
 
 ## Inside the lab
 
