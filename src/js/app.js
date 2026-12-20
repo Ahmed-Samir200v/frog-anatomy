@@ -65,7 +65,7 @@ const ls=Object.fromEntries(LAYERS.map(l=>[l.id,{on:true,opacity:1,open:false}])
 
 /* ---------- engine, lights ---------- */
 let mode='title';                       // title → film → lab
-const phone=()=>matchMedia('(max-width:760px),(max-width:900px) and (min-height:541px)').matches;   // same query as the sheet layout in the CSS
+const phone=()=>matchMedia('(max-width:559px),(max-width:900px) and (min-height:541px)').matches;   // same query as the sheet layout in the CSS
 const lite=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<600;
 const V3=BABYLON.Vector3, C3=BABYLON.Color3, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas=$('#c');
