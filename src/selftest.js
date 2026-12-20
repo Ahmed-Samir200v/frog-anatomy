@@ -74,6 +74,8 @@ window.selfTest = async () => {
   const m = Sound.muted; $('#snd').click(); ok('sound button', Sound.muted === !m); $('#snd').click();
   $('[data-m=guide]').click(); $('#replay').click();
   ok('replay leaves the task and starts the film', mode === 'film' && !Learn.task && $('#guide').hidden, [mode, Learn.task]);
+  scene.render();
+  ok('intro renders a caption in either motion mode', $('#cap').textContent === t('film')(parts.length)[0] && (!calm || $('#cut').style.opacity === '0'));
   $('#skip').click(); settle(); ok('skip returns to the lab', mode === 'lab');
   pick(find('Heart')); settle();
   ok('info card on screen', inside($('#card'))); ok('card clears toolbar', !clash($('#card'), $('#bar')));

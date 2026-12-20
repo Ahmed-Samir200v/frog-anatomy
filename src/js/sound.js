@@ -24,7 +24,8 @@ const Sound=(()=>{
     if(!ctx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return Promise.resolve();
-      ctx=new AC(); master=ctx.createGain(); master.gain.value=muted?0:.9;
+      try{ ctx=new AC(); }catch(error){ console.warn('Audio unavailable',error); return Promise.resolve(); }
+      master=ctx.createGain(); master.gain.value=muted?0:.9;
       narrationMix=ctx.createGain(); narrationMix.gain.value=ducked?.22:1;
       const lim=ctx.createDynamicsCompressor(); lim.threshold.value=-8; lim.ratio.value=8; lim.attack.value=.004; lim.release.value=.2;
       narrationMix.connect(master).connect(lim).connect(ctx.destination);
@@ -43,14 +44,13 @@ const Sound=(()=>{
     const s=ctx.createBufferSource(), g=ctx.createGain(), t0=ctx.currentTime; s.buffer=buf[n]; s.playbackRate.value=rate;
     if(LOOP[n]){ s.loop=true; [s.loopStart,s.loopEnd]=LOOP[n]; at=at||s.loopStart; } else if(loop) s.loop=true;
     g.gain.setValueAtTime(fade?0:gain,t0); if(fade) g.gain.linearRampToValueAtTime(gain,t0+fade);
-    s.connect(g).connect(narrationMix); s.start(t0,at); return {s,g,t0:t0-at};
+    s.connect(g).connect(narrationMix); s.start(t0,at); return {s,g};
   }
   function hold(n,opt){ if(live[n]||!ctx) return; const v=play(n,opt); if(v) live[n]=v; }        // sustained sounds: one at a time
   function drop(n,fade=.6){ const v=live[n]; if(!v) return; delete live[n]; const t=ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value,t); v.g.gain.linearRampToValueAtTime(0,t+fade); v.s.stop(t+fade+.05); }
-  const pos=n=>live[n]&&ctx.state==='running'?ctx.currentTime-live[n].t0:null;                  // seconds into a held sound
   function mute(m){ muted=m; try{ localStorage.setItem('frog-muted',m?'1':'0'); }catch(e){} if(master) master.gain.setTargetAtTime(m?0:.9,ctx.currentTime,.05); }
   function duck(active){ ducked=active; narrationMix?.gain.setTargetAtTime(active?.22:1,ctx.currentTime,.12); }
-  document.addEventListener('visibilitychange',()=>{ if(ctx) document.hidden?ctx.suspend():ctx.resume(); });
-  return {unlock,play,hold,drop,pos,mute,duck,get muted(){return muted;},get state(){return ctx?ctx.state:'locked';},buf,live};
+  document.addEventListener('visibilitychange',()=>{ if(ctx) (document.hidden?ctx.suspend():ctx.resume()).catch(()=>{}); });
+  return {unlock,play,hold,drop,mute,duck,get muted(){return muted;},get state(){return ctx?ctx.state:'locked';},buf,live};
 })();
 const sfx=(n,o)=>Sound.play(n,o);

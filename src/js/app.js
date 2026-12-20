@@ -7,14 +7,14 @@ const T={
   dorsal:'ظهري',ventral:'بطني',side:'جانبي',head:'الرأس',rotate:'دوران',reset:'إعادة ضبط',showAll:n=>`إظهار المخفي (${n})`,
   focus:'تقريب',isolate:'عزل',hide:'إخفاء',close:'إغلاق',prev:'العضو السابق',next:'العضو التالي',opacity:'الشفافية',solo:'وحدها',toggle:'إظهار أو إخفاء الطبقة',
   w:'الموقع',f:'الوظيفة',o:'المنشأ',i:'الاندغام',a:'العمل',R:'يمين',L:'يسار',Rs:'يم',Ls:'يس',src:'التسمية والوصف التشريحي وفق',
-  kicker:'مختبر تشريح تفاعلي ثلاثي الأبعاد',start:'ابدأ التجربة',straight:'ادخل المختبر مباشرة',skip:'تخطي',replay:'إعادة المقدمة',more:'أدوات',
+  kicker:'مختبر تشريح تفاعلي ثلاثي الأبعاد',start:'شغّل المقدمة السينمائية',straight:'ادخل المختبر مباشرة',skip:'تخطَّ المقدمة',replay:'إعادة المقدمة',more:'أدوات',
   film:n=>['عيّنة كاملة لضفدع ذكر','يزيح المسح الجلد فتظهر العضلات','تحت العضلات: الأعصاب والأوعية والأحشاء والعظام',`${n} جزءًا، لكل منها اسمه ووظيفته`,'العيّنة جاهزة للتشريح'],
   noRes:'لا يوجد عضو بهذا الاسم. جرّب الاسم العربي أو الإنجليزي أو اللاتيني.',loading:'جارٍ تجهيز العينة',fail:'تعذّر تحميل الموديل. شغّل المجلد عبر خادم http ثم أعد فتح الصفحة.'},
  en:{title:'Frog anatomy',layers:'Layers and parts',search:'Search parts',dissect:'Dissection depth',sepLayers:'Separate layers',sepParts:'Spread parts',
   dorsal:'Dorsal',ventral:'Ventral',side:'Side',head:'Head',rotate:'Rotate',reset:'Reset',showAll:n=>`Show hidden (${n})`,
   focus:'Zoom in',isolate:'Isolate',hide:'Hide',close:'Close',prev:'Previous part',next:'Next part',opacity:'Opacity',solo:'Solo',toggle:'Show or hide layer',
   w:'Position',f:'Function',o:'Origin',i:'Insertion',a:'Action',R:'Right',L:'Left',Rs:'R',Ls:'L',src:'Names and anatomical description after',
-  kicker:'An interactive 3D dissection lab',start:'Start the experiment',straight:'Go straight to the lab',skip:'Skip',replay:'Replay intro',more:'Tools',
+  kicker:'An interactive 3D dissection lab',start:'Play cinematic intro',straight:'Go straight to the lab',skip:'Skip intro',replay:'Replay intro',more:'Tools',
   film:n=>['A complete specimen of a male frog','The scan lifts the skin to show the muscles','Beneath them: nerves, vessels, viscera and bone',`${n} parts, each with its name and function`,'The specimen is ready to dissect'],
   noRes:'No part has that name. Try the Arabic, English or Latin name.',loading:'Preparing the specimen',fail:'The model could not be loaded. Serve this folder over http, then reopen the page.'}
 };
@@ -462,7 +462,7 @@ function drawLead(){
 scene.onBeforeRenderObservable.add(()=>{
   if(!trayRoot) return; const dt=Math.min(engine.getDeltaTime()/1000,.1), k=calm?1:1-Math.exp(-dt*8);
   lamp+=(lampT-lamp)*(calm?1:1-Math.exp(-dt*2.5)); pulse*=Math.exp(-dt*2.2);
-  if(mode==='title'&&!calm) cam.alpha+=dt*.12; if(mode==='film') filmStep(dt);
+  if(mode==='title'&&!calm) cam.alpha+=dt*.12; if(mode==='film') filmStep();
   if(Math.abs(sepT-sepC)>1e-4||Math.abs(radT-radC)>1e-4||dirty){ sepC+=(sepT-sepC)*k; radC+=(radT-radC)*k;
     if(Math.abs(sepT-sepC)<1e-3&&Math.abs(radT-radC)<1e-3){sepC=sepT;radC=radT;} applyExplode(); dirty=false; }
   if(peel!==peelT){ peel+=(peelT-peel)*k; if(Math.abs(peelT-peel)<.01) peel=peelT; refresh(); }
@@ -484,32 +484,61 @@ function storyboard(){
   const eye=parts.find(p=>p.id==='eye'&&p.c0.x>0).c0, z0=C.z-S*.47, z1=C.z+S*.47, far=Math.max(1,.95/(innerWidth/innerHeight));   // pull back on portrait screens
   const at=(a,b,r,t=C,w=far)=>({a,b,r:r*S*w,t}), sweep=(u,a,b)=>a+(b-a)*u;
   const side=at(.1,1.2,1.15), back=at(-.5,1,1.35), wide=at(-.95,1.12,far>1?2.1:1.6);
+  const home=at(...VIEWS.home,1.75);
   return [
-   {d:3.2,from:at(-.75,1.42,.2,eye,1),to:at(-.3,1.3,.36,eye,1),cut:true},
-   {d:4.2,from:at(.75,1.25,1),to:side,cut:true,run:u=>{ const z=sweep(u,z0,z1); setClip('skin',-1,z); curtain(z,u); }},
-   {d:3.8,from:side,to:back,run:u=>{ const z=sweep(u,z1,z0); setClip('skin',-1,9); setClip('muscle',1,z); curtain(z,u); }},
-   {d:3.8,from:back,to:wide,start:()=>{ scan.isVisible=false; peel=peelT=2; clearClips(); refresh(); sepT=.75; radT=.5; }},
-   {d:2.6,from:wide,to:at(...VIEWS.home,1.75),start:()=>{ sepT=radT=0; setPeel(0); pulse=1; }},
+   {d:3.2,from:at(-.75,1.42,.2,eye,1),to:at(-.3,1.3,.36,eye,1),still:home,depth:0,cut:true},
+   {d:4.2,from:at(.75,1.25,1),to:side,still:side,depth:1,cut:true,run:u=>{ const z=sweep(u,z0,z1); setClip('skin',-1,z); curtain(z,u); }},
+   {d:3.8,from:side,to:back,still:back,depth:2,run:u=>{ const z=sweep(u,z1,z0); setClip('skin',-1,9); setClip('muscle',1,z); curtain(z,u); }},
+   {d:3.8,from:back,to:wide,still:wide,depth:2,spread:true,start:()=>{ scan.isVisible=false; peel=peelT=2; clearClips(); refresh(); sepT=.75; radT=.5; }},
+   {d:2.6,from:wide,to:home,still:home,depth:0,start:()=>{ sepT=radT=0; setPeel(0); pulse=1; }},
   ];
 }
 function curtain(z,u){ scan.isVisible=true; scan.position.x=C.x; scan.position.z=z; scan.visibility=Math.min(1,u*8,(1-u)*8); FX.scanAt(z,scan.visibility); }
 function caption(i){ const c=$('#cap'); c.textContent=t('film')(parts.length)[i]; c.style.animation='none'; c.offsetWidth; c.style.animation=''; }
 function setMode(m){ mode=m; document.body.className='ready '+m; cam[m==='lab'?'attachControl':'detachControl'](canvas,true); wake(3000); }
-function playFilm(){
-  if(calm) return enterLab();          // reduced motion: straight to the lab
-  if(Learn.task) Learn.set(null,true); FX.endBoot(); Sound.drop('ambience',.8); Sound.drop('intro',.2); filmNo++;
-  const no=filmNo; Sound.unlock('intro').then(()=>{ if(film&&no===filmNo) Sound.hold('intro',{at:film.i<0?0:film.shots.slice(0,film.i).reduce((s,x)=>s+x.d,0)+film.t}); });
-  resetLab(); focus=null; peel=0; refresh(); lampT=1; setMode('film'); film={i:-1,t:0,shots:storyboard()}; $('#skip').focus({preventScroll:true});
+function frameFilmStill({t,a,b,r}){
+  cam.target=t.clone(); cam.alpha=a; cam.beta=b; cam.radius=r;
 }
-function filmStep(dt){
-  // The score is the clock: a dropped frame makes the picture jump ahead instead of drifting out of sync
-  const f=film, pos=Sound.pos('intro'), done=f.shots.slice(0,Math.max(f.i,0)).reduce((a,x)=>a+x.d,0);
-  if(pos!=null&&f.i>=0) dt=Math.max(0,pos-done-f.t); f.t+=dt; let s=f.shots[f.i];
-  if(!s||f.t>=s.d){ if(s){ s.run?.(1); f.t-=s.d; } else f.t=0; s=f.shots[++f.i]; if(!s) return enterLab(); s.start?.(); caption(f.i); }
-  const u=Math.min(f.t/s.d,1), e=.5-.5*Math.cos(Math.PI*u), mix=(a,b)=>a+(b-a)*e; s.run?.(e);
+function playFilm(){
+  if(Learn.task) Learn.set(null,true);
+  $('#lab-menu').open=false;
+  FX.endBoot(); Sound.drop('ambience',.8); Sound.drop('intro',.2);
+  const no=++filmNo, shots=storyboard();
+  resetLab(); focus=null; peel=0; refresh(); lampT=1;
+  cam.inertialAlphaOffset=cam.inertialBetaOffset=cam.inertialRadiusOffset=0;
+  cam.inertialPanningX=cam.inertialPanningY=0;
+  $('#cap').textContent=''; $('#cut').style.opacity=0;
+  film={i:-1,elapsed:0,shotStart:0,lastFrame:null,shots,reduced:calm};
+  setMode('film'); $('#skip').focus({preventScroll:true});
+  Sound.unlock('intro').then(buffer=>{
+    if(no===filmNo&&film&&buffer&&film.elapsed<buffer.duration) Sound.hold('intro',{at:film.elapsed});
+  });
+}
+function filmStep(){
+  // Follow visible wall time so audio policy and dropped frames cannot stall the intro.
+  const f=film, now=performance.now();
+  if(!document.hidden&&f.lastFrame!==null) f.elapsed+=(now-f.lastFrame)/1000;
+  f.lastFrame=now;
+  let s=f.shots[f.i];
+  if(!s||f.elapsed>=f.shotStart+s.d){
+    if(s){ if(!f.reduced) s.run?.(1); f.shotStart+=s.d; }
+    s=f.shots[++f.i];
+    if(!s) return enterLab();
+    // Even a long render stall must not skip an entire scene or caption.
+    f.elapsed=Math.min(f.elapsed,f.shotStart+.25);
+    caption(f.i);
+    if(f.reduced){
+      // Keep each scene still, including the camera and the specimen layers.
+      peel=peelT=s.depth; sepC=sepT=s.spread ? .75 : 0; radC=radT=s.spread ? .5 : 0;
+      applyExplode(); refresh();
+      frameFilmStill(s.still);
+    } else s.start?.();
+  }
+  if(f.reduced) return;
+  const t=f.elapsed-f.shotStart, u=t/s.d, e=.5-.5*Math.cos(Math.PI*u), mix=(a,b)=>a+(b-a)*e; s.run?.(e);
   cam.target=V3.Lerp(s.from.t,s.to.t,e);                                        // first: setting the target recomputes the angles
   cam.alpha=mix(s.from.a,s.to.a); cam.beta=mix(s.from.b,s.to.b); cam.radius=mix(s.from.r,s.to.r);
-  const next=f.shots[f.i+1]; $('#cut').style.opacity=Math.max(0,s.cut?1-f.t/.5:0,next?.cut?1-(s.d-f.t)/.35:0);
+  const next=f.shots[f.i+1]; $('#cut').style.opacity=Math.max(0,s.cut?1-t/.5:0,next?.cut?1-(s.d-t)/.35:0);
 }
 function enterLab(){
   const played=film&&film.i>=film.shots.length; if(!played) Sound.drop('intro',.5); else { const no=filmNo; setTimeout(()=>{ if(no===filmNo) Sound.drop('intro',.1); },4600); }
@@ -528,5 +557,11 @@ engine.runRenderLoop(()=>{
   if(slow>45&&dpr>1){ dpr=Math.max(1,dpr*.8); engine.setHardwareScalingLevel(1/dpr); slow=0; }
 });
 for(const e of ['pointerdown','pointermove','wheel','keydown','input','click','focusin']) addEventListener(e,()=>wake(),{passive:true,capture:true});
-addEventListener('resize',()=>{ engine.resize(); wake(); if(mode==='lab'&&!sel&&parts.length) focus={target:C.clone(),radius:fit()}; });
-document.addEventListener('visibilitychange',()=>wake());
+addEventListener('resize',()=>{
+  engine.resize(); wake();
+  if(film){
+    film.shots=storyboard();
+    if(film.reduced&&film.i>=0) frameFilmStill(film.shots[film.i].still);
+  } else if(mode==='lab'&&!sel&&parts.length) focus={target:C.clone(),radius:fit()};
+});
+document.addEventListener('visibilitychange',()=>{ if(film) film.lastFrame=performance.now(); wake(); });
