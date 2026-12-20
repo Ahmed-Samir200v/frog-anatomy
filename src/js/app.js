@@ -181,7 +181,7 @@ function buildStage(){
   shadow=new BABYLON.ShadowGenerator(lite?1024:2048,key); shadow.usePercentageCloserFiltering=true; shadow.filteringQuality=lite?BABYLON.ShadowGenerator.QUALITY_MEDIUM:BABYLON.ShadowGenerator.QUALITY_HIGH; shadow.bias=.002; shadow.darkness=.2;
   shadow.getShadowMap().refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;   // re-rendered only when reshadow() is called
 }
-const reshadow=()=>shadow&&shadow.getShadowMap().resetRefreshCounter();
+const reshadow=()=>{ if(shadow&&scene.shadowsEnabled) shadow.getShadowMap().resetRefreshCounter(); };
 function updateStage(){
   // The tray sinks as parts are pulled down, and clears away when the camera goes beneath it (ventral view)
   const drop=Math.max(0,2*sepC*S*.12+(C.y-floorY)*1.1*radC); trayRoot.position.y=-drop;
@@ -194,6 +194,7 @@ function updateStage(){
 
 /* ---------- visibility / explode ---------- */
 function refresh(){
+  const filmLayers=film?.shots[film.i]?.layers;
   for(const p of parts){
     const L=byId[p.layer], st=ls[p.layer];
     let v=st.opacity*(1-Math.min(Math.max(peel-L.rank,0),1));
@@ -201,9 +202,10 @@ function refresh(){
     if(ghosts.has(p)) v*=.12;
     if(hidden.has(p)) v=0;
     p.vis=v; p.mesh.visibility=v>.99?1:v;
-    p.mesh.isVisible=st.on&&v>.01;
+    p.mesh.isVisible=st.on&&v>.01&&(!filmLayers||filmLayers.has(p.layer));
     p.mesh.isPickable=p.mesh.isVisible&&v>.25;
   }
+  if(mode==='film') return;
   if(shadow){ shadow.getShadowMap().renderList=parts.filter(p=>p.mesh.isVisible&&p.vis>.6).map(p=>p.mesh); reshadow(); }
   wake();
   // Judge by where the depth is heading: on the way up from a deeper layer the part is still faded out for a moment
@@ -480,21 +482,25 @@ scene.onAfterRenderObservable.add(()=>{ if(trayRoot) drawLead(); });
 const setClip=(layer,sign,z)=>{ const m=parts.find(p=>p.layer===layer).mesh.material; const c=clips[layer]||(clips[layer]=new BABYLON.Plane(0,0,-1,-9)); c.normal.z=sign; c.d=-sign*z; m.clipPlane=c; };
 const clearClip=l=>{ parts.find(p=>p.layer===l).mesh.material.clipPlane=null; }, clearClips=()=>{ clearClip('skin'); clearClip('muscle'); FX.scanOff(); };
 let film=null, filmNo=0;
+const INTRO_RATE=1.4;
+const exteriorLayers=new Set(['skin','eyes','teeth']);
+const surfaceLayers=new Set([...exteriorLayers,'muscle']);
+const introPixelRatio=()=>Math.min(dpr,Math.sqrt((lite?250000:900000)/(innerWidth*innerHeight)));
 function storyboard(){
   const eye=parts.find(p=>p.id==='eye'&&p.c0.x>0).c0, z0=C.z-S*.47, z1=C.z+S*.47, far=Math.max(1,.95/(innerWidth/innerHeight));   // pull back on portrait screens
   const at=(a,b,r,t=C,w=far)=>({a,b,r:r*S*w,t}), sweep=(u,a,b)=>a+(b-a)*u;
   const side=at(.1,1.2,1.15), back=at(-.5,1,1.35), wide=at(-.95,1.12,far>1?2.1:1.6);
   const home=at(...VIEWS.home,1.75);
   return [
-   {d:3.2,from:at(-.75,1.42,.2,eye,1),to:at(-.3,1.3,.36,eye,1),still:home,depth:0,cut:true},
-   {d:4.2,from:at(.75,1.25,1),to:side,still:side,depth:1,cut:true,run:u=>{ const z=sweep(u,z0,z1); setClip('skin',-1,z); curtain(z,u); }},
+   {d:3.2,from:at(-.75,1.42,.2,eye,1),to:at(-.3,1.3,.36,eye,1),still:home,depth:0,layers:exteriorLayers,cut:true},
+   {d:4.2,from:at(.75,1.25,1),to:side,still:side,depth:1,layers:surfaceLayers,cut:true,run:u=>{ const z=sweep(u,z0,z1); setClip('skin',-1,z); curtain(z,u); }},
    {d:3.8,from:side,to:back,still:back,depth:2,run:u=>{ const z=sweep(u,z1,z0); setClip('skin',-1,9); setClip('muscle',1,z); curtain(z,u); }},
-   {d:3.8,from:back,to:wide,still:wide,depth:2,spread:true,start:()=>{ scan.isVisible=false; peel=peelT=2; clearClips(); refresh(); sepT=.75; radT=.5; }},
-   {d:2.6,from:wide,to:home,still:home,depth:0,start:()=>{ sepT=radT=0; setPeel(0); pulse=1; }},
+   {d:3.8,from:back,to:wide,still:wide,depth:2,spread:true,start:()=>{ scan.isVisible=false; peel=peelT=2; clearClips(); sepT=.75; radT=.5; }},
+   {d:2.6,from:wide,to:home,still:home,depth:0,layers:exteriorLayers,start:()=>{ sepT=radT=0; peel=peelT=0; pulse=1; }},
   ];
 }
 function curtain(z,u){ scan.isVisible=true; scan.position.x=C.x; scan.position.z=z; scan.visibility=Math.min(1,u*8,(1-u)*8); FX.scanAt(z,scan.visibility); }
-function caption(i){ const c=$('#cap'); c.textContent=t('film')(parts.length)[i]; c.style.animation='none'; c.offsetWidth; c.style.animation=''; }
+function caption(i){ $('#cap').textContent=t('film')(parts.length)[i]; }
 function setMode(m){ mode=m; document.body.className='ready '+m; cam[m==='lab'?'attachControl':'detachControl'](canvas,true); wake(3000); }
 function frameFilmStill({t,a,b,r}){
   cam.target=t.clone(); cam.alpha=a; cam.beta=b; cam.radius=r;
@@ -502,22 +508,27 @@ function frameFilmStill({t,a,b,r}){
 function playFilm(){
   if(Learn.task) Learn.set(null,true);
   $('#lab-menu').open=false;
-  FX.endBoot(); Sound.drop('ambience',.8); Sound.drop('intro',.2);
+  Sound.drop('ambience',.5); Sound.drop('intro',.2);
   const no=++filmNo, shots=storyboard();
-  resetLab(); focus=null; peel=0; refresh(); lampT=1;
+  resetLab(); focus=null; lampT=1;
   cam.inertialAlphaOffset=cam.inertialBetaOffset=cam.inertialRadiusOffset=0;
   cam.inertialPanningX=cam.inertialPanningY=0;
+  cam.targetScreenOffset.set(0,0);
   $('#cap').textContent=''; $('#cut').style.opacity=0;
-  film={i:-1,elapsed:0,shotStart:0,lastFrame:null,shots,reduced:calm};
+  film={i:-1,elapsed:0,shotStart:0,lastFrame:null,shots,reduced:calm,
+    rate:calm?1:INTRO_RATE,ratio:introPixelRatio(),slowFrames:0,labShadows:scene.shadowsEnabled};
+  // The tray keeps its contact shadow. Avoid the moving specimen's shadow pass during playback.
+  scene.shadowsEnabled=false;
+  engine.setHardwareScalingLevel(1/film.ratio);
   setMode('film'); $('#skip').focus({preventScroll:true});
   Sound.unlock('intro').then(buffer=>{
-    if(no===filmNo&&film&&buffer&&film.elapsed<buffer.duration) Sound.hold('intro',{at:film.elapsed});
+    if(no===filmNo&&film&&buffer&&film.elapsed<buffer.duration) Sound.hold('intro',{at:film.elapsed,rate:film.rate});
   });
 }
 function filmStep(){
   // Follow visible wall time so audio policy and dropped frames cannot stall the intro.
   const f=film, now=performance.now();
-  if(!document.hidden&&f.lastFrame!==null) f.elapsed+=(now-f.lastFrame)/1000;
+  if(f.lastFrame!==null) f.elapsed+=(now-f.lastFrame)*f.rate/1000;
   f.lastFrame=now;
   let s=f.shots[f.i];
   if(!s||f.elapsed>=f.shotStart+s.d){
@@ -530,9 +541,10 @@ function filmStep(){
     if(f.reduced){
       // Keep each scene still, including the camera and the specimen layers.
       peel=peelT=s.depth; sepC=sepT=s.spread ? .75 : 0; radC=radT=s.spread ? .5 : 0;
-      applyExplode(); refresh();
+      applyExplode();
       frameFilmStill(s.still);
     } else s.start?.();
+    refresh();
   }
   if(f.reduced) return;
   const t=f.elapsed-f.shotStart, u=t/s.d, e=.5-.5*Math.cos(Math.PI*u), mix=(a,b)=>a+(b-a)*e; s.run?.(e);
@@ -541,15 +553,37 @@ function filmStep(){
   const next=f.shots[f.i+1]; $('#cut').style.opacity=Math.max(0,s.cut?1-t/.5:0,next?.cut?1-(s.d-t)/.35:0);
 }
 function enterLab(){
-  const played=film&&film.i>=film.shots.length; if(!played) Sound.drop('intro',.5); else { const no=filmNo; setTimeout(()=>{ if(no===filmNo) Sound.drop('intro',.1); },4600); }
-  FX.endBoot(); Sound.unlock('ambience').then(()=>{ if(mode==='lab') Sound.hold('ambience',{gain:.8,fade:played?5:2}); });
-  film=null; scan.isVisible=false; clearClips(); $('#cut').style.opacity=0; lampT=1; resetLab(); setMode('lab'); goView('home');
+  const wasFilm=!!film, played=film&&film.i>=film.shots.length;
+  Sound.drop('intro',played?1.2:.4);
+  if(film){
+    scene.shadowsEnabled=film.labShadows;
+    engine.setHardwareScalingLevel(1/dpr);
+  }
+  film=null; scan.isVisible=false; clearClips(); $('#cut').style.opacity=0; lampT=1;
+  resetLab(); setMode('lab');
+  if(wasFilm) refresh();
+  goView('home');
+  Sound.unlock('ambience').then(()=>{ if(mode==='lab') Sound.hold('ambience',{gain:.8,fade:2}); });
 }
 
 /* ---------- render loop: draws only while something is changing ---------- */
 const moving=()=>FX.alive||focus||spin||peel!==peelT||sepC!==sepT||radC!==radT||pulse>.01||Math.abs(lampT-lamp)>.01||cam.inertialAlphaOffset||cam.inertialBetaOffset||cam.inertialRadiusOffset;
 let slow=0, drawn=0;
 engine.runRenderLoop(()=>{
+  if(film){
+    if(document.hidden) return;
+    const frameGap=performance.now()-(film.lastFrame??performance.now());
+    if(!film.reduced&&film.ratio>.55){
+      film.slowFrames=frameGap>46?film.slowFrames+1:0;
+      if(film.slowFrames>=4){
+        film.ratio=Math.max(.55,film.ratio*.8);
+        engine.setHardwareScalingLevel(1/film.ratio);
+        film.slowFrames=0;
+      }
+    }
+    scene.render(); drawn++;
+    return;
+  }
   if(mode==='lab'&&performance.now()>until&&!moving()) return;
   scene.render(); drawn++;
   // Trade resolution for smoothness on slow devices; gaps over 100 ms are a hidden or throttled page, not a slow one
@@ -560,6 +594,8 @@ for(const e of ['pointerdown','pointermove','wheel','keydown','input','click','f
 addEventListener('resize',()=>{
   engine.resize(); wake();
   if(film){
+    film.ratio=Math.min(film.ratio,introPixelRatio());
+    engine.setHardwareScalingLevel(1/film.ratio);
     film.shots=storyboard();
     if(film.reduced&&film.i>=0) frameFilmStill(film.shots[film.i].still);
   } else if(mode==='lab'&&!sel&&parts.length) focus={target:C.clone(),radius:fit()};

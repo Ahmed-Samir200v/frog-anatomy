@@ -145,8 +145,7 @@ body:not(.title) #title{opacity:0;visibility:hidden;pointer-events:none;transiti
 #film{position:fixed;inset:0;z-index:7;pointer-events:none;visibility:hidden} .film #film{visibility:visible;pointer-events:auto}
 #film::before,#film::after{content:"";position:absolute;inset-inline:0;height:11vh;background:#000;transition:transform .8s cubic-bezier(.2,.8,.2,1)} #film::before{top:0;transform:translateY(-100%)} #film::after{bottom:0;transform:translateY(100%)}
 .film #film::before,.film #film::after{transform:none}
-#cap{position:absolute;bottom:calc(11vh + 26px);inset-inline:24px;margin:0;text-align:center;font:300 clamp(19px,2.6vw,34px)/1.4 var(--ui);text-shadow:0 0 22px #1fa8ff,0 2px 14px #000;text-wrap:balance;animation:cap .9s both;z-index:1}
-@keyframes cap{0%{opacity:0;filter:blur(10px)}100%{opacity:1;filter:none}}
+#cap{position:absolute;bottom:calc(11vh + 26px);inset-inline:24px;margin:0;text-align:center;font:300 clamp(19px,2.6vw,34px)/1.4 var(--ui);text-shadow:0 0 22px #1fa8ff,0 2px 14px #000;text-wrap:balance;z-index:1}
 #skip{position:absolute;z-index:2;bottom:calc(5.5vh - 20px + env(safe-area-inset-bottom));inset-inline-end:calc(22px + var(--safe-end));height:40px;min-width:76px}
 #cut{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none}
 

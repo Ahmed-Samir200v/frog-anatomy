@@ -72,11 +72,14 @@ window.selfTest = async () => {
   ok('toolbar on screen in the other language', inside($('#bar')) && (phone() || !clash($('#bar'), $('#rail'))));
   $('#lang').click();
   const m = Sound.muted; $('#snd').click(); ok('sound button', Sound.muted === !m); $('#snd').click();
+  const labScale=engine.getHardwareScalingLevel(), labShadows=scene.shadowsEnabled;
   $('[data-m=guide]').click(); $('#replay').click();
   ok('replay leaves the task and starts the film', mode === 'film' && !Learn.task && $('#guide').hidden, [mode, Learn.task]);
+  ok('intro uses its own render budget', engine.getHardwareScalingLevel() >= labScale && !scene.shadowsEnabled);
   scene.render();
   ok('intro renders a caption in either motion mode', $('#cap').textContent === t('film')(parts.length)[0] && (!calm || $('#cut').style.opacity === '0'));
   $('#skip').click(); settle(); ok('skip returns to the lab', mode === 'lab');
+  ok('skip restores lab graphics settings', engine.getHardwareScalingLevel() === labScale && scene.shadowsEnabled === labShadows);
   pick(find('Heart')); settle();
   ok('info card on screen', inside($('#card'))); ok('card clears toolbar', !clash($('#card'), $('#bar')));
   ok('no sideways scroll', document.documentElement.scrollWidth <= innerWidth);

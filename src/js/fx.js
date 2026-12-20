@@ -88,18 +88,14 @@ const FX=(()=>{
     flare=BABYLON.MeshBuilder.CreatePlane('flare',{width:S*1.5,height:S*.09},scene); flare.material=glowMat('flareM',spot('flareT'),new C3(.45,.9,1)); flare.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; flare.isPickable=false; flare.isVisible=false; flare.alphaIndex=6;
     const ps=(n,cap,make)=>{ const p=new BABYLON.ParticleSystem(n,cap,scene); p.particleTexture=spot(n+'T'); p.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD; p.updateSpeed=1/60; make(p); return p; };
     dust=ps('dust',lite?70:170,p=>{ p.emitter=new V3(C.x,floorY+S*.22,C.z); p.createBoxEmitter(new V3(-.2,1,-.2),new V3(.2,1,.2),new V3(-S*.75,-S*.2,-S*.75),new V3(S*.75,S*.3,S*.75));
-      p.minLifeTime=5; p.maxLifeTime=10; p.emitRate=lite?9:22; p.minSize=S*.002; p.maxSize=S*.0065; p.minEmitPower=S*.004; p.maxEmitPower=S*.016; p.addColorGradient(0,new BABYLON.Color4(.4,.85,1,0)); p.addColorGradient(.3,new BABYLON.Color4(.45,.88,1,.55)); p.addColorGradient(1,new BABYLON.Color4(.3,.7,1,0)); p.preWarmCycles=400; p.preWarmStepOffset=3; });
+      p.minLifeTime=5; p.maxLifeTime=10; p.emitRate=lite?9:22; p.minSize=S*.002; p.maxSize=S*.0065; p.minEmitPower=S*.004; p.maxEmitPower=S*.016; p.addColorGradient(0,new BABYLON.Color4(.4,.85,1,0)); p.addColorGradient(.3,new BABYLON.Color4(.45,.88,1,.55)); p.addColorGradient(1,new BABYLON.Color4(.3,.7,1,0)); p.preWarmCycles=lite?0:60; p.preWarmStepOffset=3; });
     sparks=ps('sparks',lite?120:340,p=>{ p.emitter=new V3(C.x,floorY+S*.13,C.z); p.createBoxEmitter(new V3(-.4,.2,-.6),new V3(.4,1,.6),new V3(-S*.2,-S*.1,0),new V3(S*.2,S*.12,0));
       p.minLifeTime=.25; p.maxLifeTime=.9; p.emitRate=0; p.minSize=S*.0015; p.maxSize=S*.006; p.minEmitPower=S*.04; p.maxEmitPower=S*.2; p.color1=new BABYLON.Color4(.6,.95,1,1); p.color2=new BABYLON.Color4(.2,.7,1,1); p.colorDead=new BABYLON.Color4(0,.3,.8,0); p.gravity=new V3(0,-S*.1,0); });
     heart=parts.find(p=>p.id==='Heart'); if(!calm){ dust.start(); sparks.start(); }
   }
   /* Called by the scan curtain while it crosses the body */
-  function scanAt(z,power){ st.z=z; st.edge=power; sparks.emitter.z=z; sparks.emitRate=calm?0:power*(lite?110:320); flare.isVisible=power>.02; flare.visibility=power*.75; flare.position.set(C.x,floorY+S*.14,z); }
+  function scanAt(z,power){ st.z=z; st.edge=power; sparks.emitter.z=z; sparks.emitRate=calm?0:power*(lite?65:140); flare.isVisible=power>.02; flare.visibility=power*.75; flare.position.set(C.x,floorY+S*.14,z); }
   const scanOff=()=>{ st.edge=0; if(sparks) sparks.emitRate=0; if(flare) flare.isVisible=false; };
-  /* Every visible tissue is printed in from nose to toe when the page opens */
-  let bootU=-1;
-  function boot(){ if(calm) return; bootU=0; for(const l of LAYERS) setClip(l.id,1,-9e3); }
-  function endBoot(){ if(bootU<0) return; bootU=-1; scanOff(); for(const l of LAYERS) clearClip(l.id); }
 
   function frame(dt,trayK){
     if(!wall) return;
@@ -107,7 +103,6 @@ const FX=(()=>{
       projection.material.setFloat('pixelRatio',dpr);
       projection.material.setFloat('opacityScale',projectedPart.vis);
     }
-    if(bootU>=0){ bootU+=dt/2.4; if(bootU>=1) endBoot(); else { const z=C.z-S*.5+S*bootU; for(const l of LAYERS) setClip(l.id,1,z); scanAt(z,Math.min(1,(1-bootU)*6)); } }
     wall.isVisible=trayK>.01; wall.visibility=trayK*(mode==='lab'?.16:.5)*(1+pulse*1.6);
     st.band=calm?0:pulse>.02?Math.sin(Math.PI*Math.min(1,pulse)):0; st.bandZ=C.z+S*.5-S*pulse;
     // The heart beats while it is the selected part: atria first, then the ventricle
@@ -117,5 +112,5 @@ const FX=(()=>{
   }
   let hc=null; function heartAnchor(m,s){ if(!hc){ const b=m.getBoundingInfo().boundingBox.center; hc=V3.TransformNormal(b,BABYLON.Matrix.Compose(heart.scale0,m.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(m.rotation),V3.Zero())); }
     applyExplodeTo(heart); m.position.addInPlace(hc.scale(1-s)); }
-  return {build,project,scanAt,scanOff,boot,endBoot,frame,st,get alive(){ return bootU>=0||!!beatT; }};
+  return {build,project,scanAt,scanOff,frame,st,get alive(){ return !!beatT; }};
 })();

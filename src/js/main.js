@@ -15,8 +15,15 @@ $('#start').onclick=playFilm; $('#straight').onclick=$('#skip').onclick=enterLab
 
 MODEL.then(buf=>BABYLON.ImportMeshAsync(buf,scene,{pluginExtension:'.glb'})).then(async res=>{
   build(res); FX.build(); refresh(); renderLayers(); cam.radius=S*1.9*Math.max(1,.8/(innerWidth/innerHeight)); frameOffset(1);
-  // Compile both shader variants (plain and cut by the scan plane) while the loading bar is still up, so the film never hitches
-  const mats=[...new Set(parts.map(p=>p.mesh.material))], ready=()=>Promise.all(mats.map(m=>m.forceCompilationAsync(parts.find(p=>p.mesh.material===m).mesh).catch(()=>{})));
-  await ready(); for(const l of LAYERS) setClip(l.id,1,-9e3); await ready(); for(const l of LAYERS) clearClip(l.id);
-  FX.boot(); document.body.classList.add('ready'); $('#start').disabled=$('#straight').disabled=false; $('#start').focus({preventScroll:true}); wake(6000);
+  // Only the skin and muscle materials use the intro's clipping plane.
+  const meshByMaterial=new Map(parts.map(p=>[p.mesh.material,p.mesh]));
+  const warm=meshes=>Promise.all(meshes.map(m=>m.material.forceCompilationAsync(m).catch(()=>{})));
+  await warm([...meshByMaterial.values()]);
+  if(!calm){
+    const layers=['skin','muscle'];
+    layers.forEach(id=>setClip(id,1,-9e3));
+    await warm(layers.map(id=>partGroups.get(id).parts[0].mesh));
+    layers.forEach(clearClip);
+  }
+  document.body.classList.add('ready'); $('#start').disabled=$('#straight').disabled=false; $('#start').focus({preventScroll:true}); wake(6000);
 }).catch(e=>{ console.error(e); document.body.classList.add('failed'); $('#load').textContent=t('fail'); });

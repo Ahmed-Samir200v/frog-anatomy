@@ -20,7 +20,7 @@ An interactive 3D frog dissection lab for the browser, with Arabic and English a
 
 ## Inside the lab
 
-- **Cinematic intro** opens from the title screen. With Reduce Motion enabled, it presents the same stages and captions as still scenes.
+- **Cinematic intro** opens from the title screen and runs for about 13 seconds. With Reduce Motion enabled, it presents the same stages and captions as still scenes and gives them more reading time.
 - **Explore** 146 selectable structures. Search for a part, toggle layers, and isolate structures to see how they fit together. Selected parts have a hologram outline and scanlines.
 - **Guided dissection** walks through 11 steps with a focused 3D view, Arabic and English narration, and an on-screen transcript. Choose **Listen** to start. Narration follows the guide as you advance and uses the current interface language.
 - **Quiz** tests recognition and recall in 10 questions.
