@@ -6,17 +6,17 @@ An interactive 3D frog dissection lab for the browser, with Arabic and English a
 
 ## Live demo screenshots
 
-### Explore a structure
+### Explore with the compact interface
 
-![The heart selected in Explore mode, with the 3D specimen and its anatomy card visible](docs/screenshots/heart-hologram.jpg)
+![The full 3D frog specimen with the compact toolbar, layer icons, and dissection stages](docs/screenshots/minimal-explore.jpg)
 
-### Follow the guided dissection
+### Follow the guided dissection with narration
 
-![Guided dissection step two showing the abdominal muscles and an anatomy explanation](docs/screenshots/guided-dissection.jpg)
+![The heart highlighted in the 3D specimen beside the English guide transcript and the Back, Pause, and Next buttons](docs/screenshots/guided-dissection.jpg)
 
-### Take the quiz in Arabic on mobile
+### Use the Arabic guide on mobile
 
-<img src="docs/screenshots/arabic-quiz.jpg" alt="Arabic quiz on a mobile screen with the 3D frog specimen and quiz controls" width="330">
+<img src="docs/screenshots/arabic-mobile-guide.jpg" alt="Arabic guided dissection on a phone, with the 3D specimen above the transcript and narration controls" width="350">
 
 ## Inside the lab
 
@@ -25,6 +25,8 @@ An interactive 3D frog dissection lab for the browser, with Arabic and English a
 - **Quiz** tests recognition and recall in 10 questions.
 
 Drag to rotate, scroll or pinch to zoom, and right-drag or drag with two fingers to pan. Search opens the layers and parts drawer. Select a structure for a short anatomy card and open **Details** to read more. The sliders button beside the dissection stages opens the camera and layer controls.
+
+On phones, the guide opens below the model in portrait and moves beside it when there’s room in landscape.
 
 The default model uses smaller WebP color and material maps. The high-detail link keeps the larger color and normal maps for close inspection. The guide loads one narration recording at a time.
 
