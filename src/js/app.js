@@ -182,9 +182,10 @@ function updateStage(){
 
 /* ---------- visibility / explode ---------- */
 const exteriorLayers=new Set(['skin','eyes','teeth']);
+const isExterior=part=>exteriorLayers.has(part.layer)||part.id==='Tounge';
 function refresh(){
   const intact=lite&&!Learn.task&&!hidden.size&&!isolated&&!ghosts.size&&ls.skin.on&&ls.skin.opacity===1&&
-    !peel&&!peelT&&!sepT&&!radT&&(!sel||exteriorLayers.has(sel.layer));
+    !peel&&!peelT&&!sepT&&!radT&&(!sel||isExterior(sel));
   for(const p of parts){
     const L=byId[p.layer], st=ls[p.layer];
     let v=st.opacity*(1-Math.min(Math.max(peel-L.rank,0),1));
@@ -192,7 +193,7 @@ function refresh(){
     if(ghosts.has(p)) v*=.12;
     if(hidden.has(p)) v=0;
     p.vis=v; p.mesh.visibility=v>.99?1:v;
-    p.mesh.isVisible=st.on&&v>.01&&(!intact||exteriorLayers.has(p.layer));
+    p.mesh.isVisible=st.on&&v>.01&&(!intact||isExterior(p));
     p.mesh.isPickable=p.mesh.isVisible&&v>.25;
   }
   if(shadow){ shadow.getShadowMap().renderList=parts.filter(p=>p.mesh.isVisible&&p.vis>.6).map(p=>p.mesh); reshadow(); }
