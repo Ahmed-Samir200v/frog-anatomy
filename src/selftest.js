@@ -1,4 +1,4 @@
-/* Functional check of the running app. After the title screen appears, in the browser console:
+/* Functional check of the running app. After opening the 3D lab, in the browser console:
      await import('./selftest.js'); await selfTest()      ->  {pass, fail, failed:[...]}
    It drives the real buttons and reads the real state. Not loaded by the app and left out of the exports. */
 window.selfTest = async () => {
@@ -12,11 +12,11 @@ window.selfTest = async () => {
   const hiddenEl = e => { const c = getComputedStyle(e); return c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0'; };
   const find = id => parts.find(p => p.id === id);
 
-  if (mode !== 'lab') $(mode === 'film' ? '#skip' : '#straight').click();
+  if (!introPanel.hidden) $('#skip').click();
   settle(); await w(500);
   ok('146 parts loaded', parts.length === 146, parts.length);
-  const bare = parts.filter(p => !(p.info.n[0] && p.info.n[1] && (p.info.f || p.info.a) && (p.info.w || p.info.o))).map(p => p.id);
-  ok('every part has a name, a place and a function in both languages', !bare.length, bare);
+  const bare = parts.filter(p => !(p.info.n && (p.info.f || p.info.a) && (p.info.w || p.info.o))).map(p => p.id);
+  ok('every part has an English name, a place and a function', !bare.length, bare);
   ok('toolbar on screen', inside($('#bar')));
   ok('toolbar clears side panel', phone() || !clash($('#bar'), $('#rail')));
   ok('toolbar clears dock', !clash($('#bar'), $('#dock')));
@@ -58,8 +58,8 @@ window.selfTest = async () => {
   hide(); ok('hide', hidden.has(p) && !$('#showAll').hidden); $('#showAll').click(); ok('show all', !hidden.size);
   ok('search drawer starts closed', hiddenEl($('#rail')));
   $('#fab').click();
-  fire('search', 'heart'); await w(60); ok('search in English', /قلب|Heart/.test($('#layers').innerText));
-  fire('search', 'القلب'); await w(60); ok('search in Arabic', /قلب|Heart/.test($('#layers').innerText));
+  fire('search', 'heart'); await w(60); ok('search by common name', /Heart/.test($('#layers').innerText));
+  fire('search', 'bulbus oculi'); await w(60); ok('search by scientific name', /Eye/.test($('#layers').innerText));
   fire('search', '');
   $('#rail-close').click();
   ok('advanced tools start collapsed', hiddenEl($('#advanced')));
@@ -67,19 +67,12 @@ window.selfTest = async () => {
   fire('peel', 4); fire('sep', 1); fire('rad', 1); settle(); ok('sliders', peelT === 4 && sepT === 1 && radT === 1);
   $('#reset').click(); settle(); ok('reset', peelT === 0 && sepT === 0 && radT === 0);
   $('#more').click();
-  const l0 = lang; $('#lang').click();
-  ok('language switch', lang !== l0 && document.documentElement.dir === (lang === 'ar' ? 'rtl' : 'ltr') && !/undefined/.test(document.body.innerText));
-  ok('toolbar on screen in the other language', inside($('#bar')) && (phone() || !clash($('#bar'), $('#rail'))));
-  $('#lang').click();
+  ok('English is the only interface language', document.documentElement.lang === 'en' && !$('#lang') && !/undefined/.test(document.body.innerText));
   const m = Sound.muted; $('#snd').click(); ok('sound button', Sound.muted === !m); $('#snd').click();
-  const labScale=engine.getHardwareScalingLevel(), labShadows=scene.shadowsEnabled;
   $('[data-m=guide]').click(); $('#replay').click();
-  ok('replay leaves the task and starts the film', mode === 'film' && !Learn.task && $('#guide').hidden, [mode, Learn.task]);
-  ok('intro uses its own render budget', engine.getHardwareScalingLevel() >= labScale && !scene.shadowsEnabled);
-  scene.render();
-  ok('intro renders a caption in either motion mode', $('#cap').textContent === t('film')(parts.length)[0] && (!calm || $('#cut').style.opacity === '0'));
-  $('#skip').click(); settle(); ok('skip returns to the lab', mode === 'lab');
-  ok('skip restores lab graphics settings', engine.getHardwareScalingLevel() === labScale && scene.shadowsEnabled === labShadows);
+  ok('replay leaves the task and opens the video', !introPanel.hidden && !Learn.task && $('#guide').hidden && /cinematic-intro/.test(introVideo.src));
+  $('#skip').click(); settle();
+  ok('skip returns to the lab and releases the video', mode === 'lab' && introPanel.hidden && !introVideo.hasAttribute('src'));
   pick(find('Heart')); settle();
   ok('info card on screen', inside($('#card'))); ok('card clears toolbar', !clash($('#card'), $('#bar')));
   ok('no sideways scroll', document.documentElement.scrollWidth <= innerWidth);

@@ -1,6 +1,6 @@
-// Visual effects: light edge where a scan cuts tissue, hologram band, projector wall, dust, scan sparks, heartbeat.
+// Visual effects for the interactive lab.
 const FX=(()=>{
-  const st={z:0,edge:0,bandZ:0,band:0}; let wall=null, dust=null, sparks=null, flare=null, heart=null, beatT=0;
+  const band={z:0,strength:0}; let wall=null, dust=null, heart=null, beatT=0;
   let projection=null, projectedPart=null;
 
   function project(part){
@@ -57,20 +57,20 @@ const FX=(()=>{
     projection.setEnabled(true);
   }
 
-  /* Added to every tissue material: a hot line at the scan plane and a soft band that sweeps the body on stage changes */
+  /* A soft band sweeps the body on stage changes */
   class HoloPlugin extends BABYLON.MaterialPluginBase{
     constructor(m){ super(m,'Holo',200,{HOLOFX:false}); this._enable(true); }
     prepareDefines(d){ d.HOLOFX=true; }
     getClassName(){ return 'HoloPlugin'; }
-    getUniforms(){ return {ubo:[{name:'holoFx',size:4,type:'vec4'}],fragment:'#ifdef HOLOFX\nuniform vec4 holoFx;\n#endif'}; }
-    bindForSubMesh(u){ u.updateFloat4('holoFx',st.z,st.edge,st.bandZ,st.band); }
-    getCustomCode(type){ const w=(S*.011).toFixed(4), b=(S*.05).toFixed(4), l=(S*.006).toFixed(5);
+    getUniforms(){ return {ubo:[{name:'holoFx',size:2,type:'vec2'}],fragment:'#ifdef HOLOFX\nuniform vec2 holoFx;\n#endif'}; }
+    bindForSubMesh(u){ u.updateFloat2('holoFx',band.z,band.strength); }
+    getCustomCode(type){ const b=(S*.05).toFixed(4), l=(S*.006).toFixed(5);
       return type!=='fragment'?null:{CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:`
         #ifdef HOLOFX
-        if(holoFx.y+holoFx.w>.001){
-          float hd=abs(vPositionW.z-holoFx.x); float he=exp(-hd/${w})*holoFx.y;
-          float hb=exp(-pow((vPositionW.z-holoFx.z)/${b},2.))*holoFx.w*(.55+.45*step(.5,fract(vPositionW.y/${l})));
-          finalColor.rgb+=vec3(.35,.88,1.)*(he*1.5+hb*.6);
+        if(holoFx.y>.001){
+          float axis=(vPositionW.z-holoFx.x)/${b};
+          float hb=exp(-axis*axis)*holoFx.y*(.55+.45*step(.5,fract(vPositionW.y/${l})));
+          finalColor.rgb+=vec3(.35,.88,1.)*hb*.6;
         }
         #endif`}; }
   }
@@ -85,17 +85,12 @@ const FX=(()=>{
       for(let i=0;i<s;i+=4){ c.globalCompositeOperation='destination-out'; c.fillStyle=`rgba(0,0,0,${.15+.5*Math.random()})`; c.fillRect(i,0,3,s); } });
     wt.uScale=6; wall=BABYLON.MeshBuilder.CreateCylinder('wall',{height:S*.34,diameter:S*1.72,tessellation:lite?48:96,cap:BABYLON.Mesh.NO_CAP},scene);
     wall.material=glowMat('wallM',wt,new C3(.2,.7,1)); wall.isPickable=false; wall.alphaIndex=3; wall.position.set(0,holo.position.y+S*.17,holo.position.z); wall.parent=trayRoot;
-    flare=BABYLON.MeshBuilder.CreatePlane('flare',{width:S*1.5,height:S*.09},scene); flare.material=glowMat('flareM',spot('flareT'),new C3(.45,.9,1)); flare.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; flare.isPickable=false; flare.isVisible=false; flare.alphaIndex=6;
     const ps=(n,cap,make)=>{ const p=new BABYLON.ParticleSystem(n,cap,scene); p.particleTexture=spot(n+'T'); p.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD; p.updateSpeed=1/60; make(p); return p; };
     dust=ps('dust',lite?70:170,p=>{ p.emitter=new V3(C.x,floorY+S*.22,C.z); p.createBoxEmitter(new V3(-.2,1,-.2),new V3(.2,1,.2),new V3(-S*.75,-S*.2,-S*.75),new V3(S*.75,S*.3,S*.75));
       p.minLifeTime=5; p.maxLifeTime=10; p.emitRate=lite?9:22; p.minSize=S*.002; p.maxSize=S*.0065; p.minEmitPower=S*.004; p.maxEmitPower=S*.016; p.addColorGradient(0,new BABYLON.Color4(.4,.85,1,0)); p.addColorGradient(.3,new BABYLON.Color4(.45,.88,1,.55)); p.addColorGradient(1,new BABYLON.Color4(.3,.7,1,0)); p.preWarmCycles=lite?0:60; p.preWarmStepOffset=3; });
-    sparks=ps('sparks',lite?120:340,p=>{ p.emitter=new V3(C.x,floorY+S*.13,C.z); p.createBoxEmitter(new V3(-.4,.2,-.6),new V3(.4,1,.6),new V3(-S*.2,-S*.1,0),new V3(S*.2,S*.12,0));
-      p.minLifeTime=.25; p.maxLifeTime=.9; p.emitRate=0; p.minSize=S*.0015; p.maxSize=S*.006; p.minEmitPower=S*.04; p.maxEmitPower=S*.2; p.color1=new BABYLON.Color4(.6,.95,1,1); p.color2=new BABYLON.Color4(.2,.7,1,1); p.colorDead=new BABYLON.Color4(0,.3,.8,0); p.gravity=new V3(0,-S*.1,0); });
-    heart=parts.find(p=>p.id==='Heart'); if(!calm){ dust.start(); sparks.start(); }
+    heart=parts.find(p=>p.id==='Heart');
+    if(!calm&&!lite) dust.start();
   }
-  /* Called by the scan curtain while it crosses the body */
-  function scanAt(z,power){ st.z=z; st.edge=power; sparks.emitter.z=z; sparks.emitRate=calm?0:power*(lite?65:140); flare.isVisible=power>.02; flare.visibility=power*.75; flare.position.set(C.x,floorY+S*.14,z); }
-  const scanOff=()=>{ st.edge=0; if(sparks) sparks.emitRate=0; if(flare) flare.isVisible=false; };
 
   function frame(dt,trayK){
     if(!wall) return;
@@ -103,8 +98,9 @@ const FX=(()=>{
       projection.material.setFloat('pixelRatio',dpr);
       projection.material.setFloat('opacityScale',projectedPart.vis);
     }
-    wall.isVisible=trayK>.01; wall.visibility=trayK*(mode==='lab'?.16:.5)*(1+pulse*1.6);
-    st.band=calm?0:pulse>.02?Math.sin(Math.PI*Math.min(1,pulse)):0; st.bandZ=C.z+S*.5-S*pulse;
+    wall.isVisible=trayK>.01; wall.visibility=trayK*.16*(1+pulse*1.6);
+    band.strength=calm?0:pulse>.02?Math.sin(Math.PI*Math.min(1,pulse)):0;
+    band.z=C.z+S*.5-S*pulse;
     // The heart beats while it is the selected part: atria first, then the ventricle
     const on=heart&&sel===heart&&mode==='lab'; if(on) Sound.hold('heart',{gain:.8,fade:.4,loop:true}); else Sound.drop('heart');
     if(heart&&!calm&&(on||beatT)){ beatT=on?(beatT+dt)%1.2||1e-4:0; const b=(a,w)=>Math.exp(-(((beatT-a)/w)**2)), s=on?1+.035*b(.1,.06)-.075*b(.38,.1):1, m=heart.mesh;
@@ -112,5 +108,5 @@ const FX=(()=>{
   }
   let hc=null; function heartAnchor(m,s){ if(!hc){ const b=m.getBoundingInfo().boundingBox.center; hc=V3.TransformNormal(b,BABYLON.Matrix.Compose(heart.scale0,m.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(m.rotation),V3.Zero())); }
     applyExplodeTo(heart); m.position.addInPlace(hc.scale(1-s)); }
-  return {build,project,scanAt,scanOff,frame,st,get alive(){ return !!beatT; }};
+  return {build,project,frame,get alive(){ return !!beatT; }};
 })();

@@ -1,37 +1,19 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04101f">
-<meta name="description" content="مختبر تشريح ضفدع تفاعلي ثلاثي الأبعاد. An interactive 3D frog dissection lab.">
+<meta name="description" content="An interactive 3D frog dissection lab.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Frog Anatomy · تشريح الضفدع">
-<meta property="og:description" content="Explore 146 anatomy structures in a bilingual interactive 3D frog dissection lab.">
+<meta property="og:title" content="Frog Anatomy">
+<meta property="og:description" content="Explore 146 anatomy structures in an interactive 3D frog dissection lab.">
 <meta property="og:url" content="https://ahmed-samir200v.github.io/frog-anatomy/">
 <meta property="og:image" content="https://ahmed-samir200v.github.io/frog-anatomy/assets/img/keyart.jpg">
-<title>تشريح الضفدع · Frog Anatomy</title>
+<title>Frog Anatomy</title>
 <link rel="icon" href="assets/img/icon-192.png"><link rel="apple-touch-icon" href="assets/img/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<script>
-// asset() is the single place a file path becomes a URL; the one-file preview swaps in embedded copies here.
-const asset=p=>window.EMBED?.[p]??p;
-// Start the model download at once, in parallel with the 3D engine. ?m=hq loads the high-detail model.
-const FILE=asset(new URLSearchParams(location.search).get('m')==='hq'?'assets/models/frog_anatomy_hq.glb':'assets/models/frog_anatomy_web.glb');
-const MODEL=(async()=>{ const r=await fetch(FILE); if(!r.ok) throw Error(FILE+' '+r.status); const n=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[]; let got=0;
-  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; if(n) document.documentElement.style.setProperty('--load',Math.min(got/n,1)); }
-  const out=new Uint8Array(got); let o=0; for(const p of parts){ out.set(p,o); o+=p.length; } return out; })();
-MODEL.catch(()=>{});
-</script>
-<link rel="stylesheet" href="css/style.css">
-<script defer src="lib/babylon.js"></script>
-<script defer src="lib/babylonjs.loaders.min.js"></script>
-<script defer src="js/data.js"></script>
-<script defer src="js/sound.js"></script>
-<script defer src="js/app.js"></script>
-<script defer src="js/fx.js"></script>
-<script defer src="js/guide-narration.js"></script>
-<script defer src="js/learn.js"></script>
-<script defer src="js/main.js"></script>
+<link rel="stylesheet" href="css/style.css?v=light-1">
+<script defer src="js/launch.js"></script>
 </head>
 <body class="title">
 <canvas id="c" aria-label="3D frog model"></canvas>
@@ -41,7 +23,6 @@ MODEL.catch(()=>{});
 <nav id="bar" class="sheet">
   <div id="modes" role="group"><button class="btn" data-m="explore" aria-pressed="true"></button><button class="btn" data-m="guide" aria-pressed="false"></button><button class="btn" data-m="quiz" aria-pressed="false"></button></div>
   <button id="fab" class="btn" aria-controls="rail" aria-expanded="false"></button>
-  <button id="lang" class="btn"></button>
   <details id="lab-menu">
     <summary class="btn" id="menu-toggle"><span class="sr-only" data-t="more"></span></summary>
     <div class="sheet menu-panel">
@@ -79,13 +60,18 @@ MODEL.catch(()=>{});
   </div>
 </div>
 
-<div id="cut"></div>
-<div id="film"><p id="cap" aria-live="polite"></p><button id="skip" class="btn" data-t="skip"></button></div>
+<section id="film" aria-label="Cinematic intro" hidden>
+  <video id="intro-video" preload="none" playsinline controls aria-label="Frog anatomy cinematic intro">
+    <track id="intro-captions" kind="captions" srclang="en" label="English" default>
+  </video>
+  <p id="intro-status" role="status"></p>
+  <button id="skip" class="btn">Skip intro</button>
+</section>
 <main id="title">
-  <button id="lang2" class="btn"></button><button id="snd2" class="btn"></button>
-  <h2 data-t="title">تشريح الضفدع</h2><p data-t="kicker">مختبر تشريح تفاعلي ثلاثي الأبعاد</p>
-  <div id="load" role="status" data-t="loading">جارٍ تجهيز العينة</div>
-  <div id="go"><button id="start" class="btn" data-t="start" disabled></button><button id="straight" class="btn" data-t="straight" disabled></button></div>
+  <h2>Frog Anatomy</h2><p>An interactive 3D dissection lab</p>
+  <div id="load" role="status" hidden></div>
+  <div id="go"><button id="straight" class="btn">Open 3D lab</button><button id="start" class="btn">Play cinematic intro</button></div>
+  <button id="retry-lab" class="btn" hidden>Reload page</button>
 </main>
 </body>
 </html>

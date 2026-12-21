@@ -9,7 +9,7 @@ data = json.loads(html.unescape(re.search(r'<pre>(.*?)</pre>', out, re.S)[1]))
 K = {'n': 'name', 'w': 'position', 'f': 'function', 'o': 'origin', 'i': 'insertion', 'a': 'action', 'k': 'note'}; rows = []
 for mesh, d in data.items():
     r = {'mesh': mesh, 'scientific_term': d.get('s', '')}
-    for k, n in K.items(): r[n + '_ar'], r[n + '_en'] = d.get(k, ['', ''])
+    for k, n in K.items(): r[n] = d.get(k, '')
     rows.append(r)
 os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
 json.dump(rows, open(os.path.join(ROOT, 'data', 'anatomy.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)

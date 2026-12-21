@@ -3,24 +3,15 @@
 
 /* ---------- text ---------- */
 const T={
- ar:{title:'تشريح الضفدع',layers:'الطبقات والأعضاء',search:'ابحث عن عضو',dissect:'عمق التشريح',sepLayers:'فصل الطبقات',sepParts:'تفريق الأعضاء',
-  dorsal:'ظهري',ventral:'بطني',side:'جانبي',head:'الرأس',rotate:'دوران',reset:'إعادة ضبط',showAll:n=>`إظهار المخفي (${n})`,
-  focus:'تقريب',isolate:'عزل',hide:'إخفاء',close:'إغلاق',prev:'العضو السابق',next:'العضو التالي',opacity:'الشفافية',solo:'وحدها',toggle:'إظهار أو إخفاء الطبقة',
-  w:'الموقع',f:'الوظيفة',o:'المنشأ',i:'الاندغام',a:'العمل',R:'يمين',L:'يسار',Rs:'يم',Ls:'يس',src:'التسمية والوصف التشريحي وفق',
-  kicker:'مختبر تشريح تفاعلي ثلاثي الأبعاد',start:'شغّل المقدمة السينمائية',straight:'ادخل المختبر مباشرة',skip:'تخطَّ المقدمة',replay:'إعادة المقدمة',more:'أدوات',
-  film:n=>['عيّنة كاملة لضفدع ذكر','يزيح المسح الجلد فتظهر العضلات','تحت العضلات: الأعصاب والأوعية والأحشاء والعظام',`${n} جزءًا، لكل منها اسمه ووظيفته`,'العيّنة جاهزة للتشريح'],
-  noRes:'لا يوجد عضو بهذا الاسم. جرّب الاسم العربي أو الإنجليزي أو اللاتيني.',loading:'جارٍ تجهيز العينة',fail:'تعذّر تحميل الموديل. شغّل المجلد عبر خادم http ثم أعد فتح الصفحة.'},
- en:{title:'Frog anatomy',layers:'Layers and parts',search:'Search parts',dissect:'Dissection depth',sepLayers:'Separate layers',sepParts:'Spread parts',
+ title:'Frog anatomy',layers:'Layers and parts',search:'Search parts',dissect:'Dissection depth',sepLayers:'Separate layers',sepParts:'Spread parts',
   dorsal:'Dorsal',ventral:'Ventral',side:'Side',head:'Head',rotate:'Rotate',reset:'Reset',showAll:n=>`Show hidden (${n})`,
   focus:'Zoom in',isolate:'Isolate',hide:'Hide',close:'Close',prev:'Previous part',next:'Next part',opacity:'Opacity',solo:'Solo',toggle:'Show or hide layer',
   w:'Position',f:'Function',o:'Origin',i:'Insertion',a:'Action',R:'Right',L:'Left',Rs:'R',Ls:'L',src:'Names and anatomical description after',
-  kicker:'An interactive 3D dissection lab',start:'Play cinematic intro',straight:'Go straight to the lab',skip:'Skip intro',replay:'Replay intro',more:'Tools',
-  film:n=>['A complete specimen of a male frog','The scan lifts the skin to show the muscles','Beneath them: nerves, vessels, viscera and bone',`${n} parts, each with its name and function`,'The specimen is ready to dissect'],
-  noRes:'No part has that name. Try the Arabic, English or Latin name.',loading:'Preparing the specimen',fail:'The model could not be loaded. Serve this folder over http, then reopen the page.'}
+  replay:'Replay intro',more:'Tools',
+  noRes:'No part has that name. Try its common or scientific name.'
 };
-Object.assign(T.ar,{guideShort:'الدليل',controls:'أدوات العرض',details:'التفاصيل',menu:'خيارات المختبر',narrate:'استمع',pauseVoice:'إيقاف مؤقت',replayVoice:'أعد الاستماع',voiceError:'تعذّر تشغيل التسجيل. اضغط للاستماع مجددًا أو اقرأ النص المكتوب.'});
-Object.assign(T.en,{guideShort:'Guide',controls:'View controls',details:'Details',menu:'Lab options',narrate:'Listen',pauseVoice:'Pause',replayVoice:'Replay',voiceError:'Audio could not play. Try again or read the transcript above.'});
-let lang='ar'; const t=k=>T[lang][k], tx=a=>a[lang==='ar'?0:1];
+Object.assign(T,{guideShort:'Guide',controls:'View controls',details:'Details',menu:'Lab options',narrate:'Listen',pauseVoice:'Pause',replayVoice:'Replay',voiceError:'Audio could not play. Try again or read the transcript above.'});
+const t=k=>T[k];
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const glyph=d=>`<svg class="gl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC={
@@ -49,28 +40,29 @@ const IC={
 
 /* ---------- layers: glTF group node → layer. rank = peel stage at which it starts to fade ---------- */
 const LAYERS=[
- {id:'skin',  node:'Skin_',                     color:'#6f8f45',glow:'#9ddc6b',rank:0,sep:3,  n:['الجلد','Skin']},
- {id:'muscle',node:'Muscular_system_',          color:'#a83a32',glow:'#ff7a6b',rank:1,sep:2,  n:['العضلات والغضاريف','Muscles and cartilage']},
- {id:'circ',  node:'Circulatory_System_',       color:'#3a6fb5',glow:'#5aa9ff',rank:2,sep:1,  n:['الجهاز الدوري','Circulatory system']},
- {id:'nerve', node:'NervousSystem_',            color:'#d9b23a',glow:'#ffd65c',rank:2,sep:1,  n:['الجهاز العصبي','Nervous system']},
- {id:'dig',   node:'Digestive_system_',         color:'#cf7f55',glow:'#ffa36e',rank:3,sep:0,  n:['الهضم والرئتان','Digestion and lungs']},
- {id:'repro', node:'Male_Reproductive_system_', color:'#b9688a',glow:'#ff8fc0',rank:3,sep:0,  n:['الجهاز البولي التناسلي','Urogenital system']},
- {id:'eyes',  node:'Eyes_',                     color:'#7a74bd',glow:'#b3a8ff',rank:4,sep:1.5,n:['العينان','Eyes']},
- {id:'skel',  node:'Skeleton_system_',          color:'#cfc19a',glow:'#f0e6c4',rank:4,sep:-2, n:['الهيكل العظمي','Skeleton']},
- {id:'teeth', node:'Teeth_',                    color:'#f2efe4',glow:'#ffffff',rank:4,sep:-2, n:['الأسنان','Teeth']},
+ {id:'skin',  node:'Skin_',                     color:'#6f8f45',glow:'#9ddc6b',rank:0,sep:3,  n:'Skin'},
+ {id:'muscle',node:'Muscular_system_',          color:'#a83a32',glow:'#ff7a6b',rank:1,sep:2,  n:'Muscles and cartilage'},
+ {id:'circ',  node:'Circulatory_System_',       color:'#3a6fb5',glow:'#5aa9ff',rank:2,sep:1,  n:'Circulatory system'},
+ {id:'nerve', node:'NervousSystem_',            color:'#d9b23a',glow:'#ffd65c',rank:2,sep:1,  n:'Nervous system'},
+ {id:'dig',   node:'Digestive_system_',         color:'#cf7f55',glow:'#ffa36e',rank:3,sep:0,  n:'Digestion and lungs'},
+ {id:'repro', node:'Male_Reproductive_system_', color:'#b9688a',glow:'#ff8fc0',rank:3,sep:0,  n:'Urogenital system'},
+ {id:'eyes',  node:'Eyes_',                     color:'#7a74bd',glow:'#b3a8ff',rank:4,sep:1.5,n:'Eyes'},
+ {id:'skel',  node:'Skeleton_system_',          color:'#cfc19a',glow:'#f0e6c4',rank:4,sep:-2, n:'Skeleton'},
+ {id:'teeth', node:'Teeth_',                    color:'#f2efe4',glow:'#ffffff',rank:4,sep:-2, n:'Teeth'},
 ];
-const STAGES=[['الجلد','Skin'],['العضلات','Muscles'],['الأوعية','Vessels'],['الأعضاء','Organs'],['العظام','Bones']];
+const STAGES=['Skin','Muscles','Vessels','Organs','Bones'];
 const byNode=Object.fromEntries(LAYERS.map(l=>[l.node,l])), byId=Object.fromEntries(LAYERS.map(l=>[l.id,l]));
 const ls=Object.fromEntries(LAYERS.map(l=>[l.id,{on:true,opacity:1,open:false}]));
 
 /* ---------- engine, lights ---------- */
-let mode='title';                       // title → film → lab
+let mode='loading';
 const phone=()=>matchMedia('(max-width:559px),(max-width:900px) and (min-height:541px)').matches;   // same query as the sheet layout in the CSS
 const lite=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<600;
 const V3=BABYLON.Vector3, C3=BABYLON.Color3, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const canvas=$('#c');
 const engine=new BABYLON.Engine(canvas,true,{stencil:true,powerPreference:'high-performance'},false);
-let dpr=Math.min(devicePixelRatio||1,lite?1.25:2); engine.setHardwareScalingLevel(1/dpr);
+const resolutionLimit=()=>Math.min(devicePixelRatio||1,lite?1:1.5,Math.sqrt((lite?350000:1200000)/(innerWidth*innerHeight)));
+let dpr=resolutionLimit(); engine.setHardwareScalingLevel(1/dpr);
 const scene=new BABYLON.Scene(engine);
 scene.clearColor=new BABYLON.Color4(.02,.07,.14,1); scene.skipPointerMovePicking=true;   // hover does its own throttled pick
 const cam=new BABYLON.ArcRotateCamera('cam',0,1,1,V3.Zero(),scene);
@@ -93,7 +85,7 @@ try{
 }catch(e){}
 
 /* ---------- state ---------- */
-let trayK=1, until=0, pulse=0, holo=null, scan=null; const clips={};
+let trayK=1, until=0, pulse=0, holo=null;
 const wake=(ms=lite?900:6000)=>{ until=Math.max(until,performance.now()+ms); };   // desktops keep the dust moving a little longer before resting
 let parts=[], S=1, C=V3.Zero(), shadow=null, stage=[], trayRoot=null, floorY=0;
 let peel=0, peelT=0, sepT=0, radT=0, sepC=0, radC=0, dirty=true;
@@ -116,7 +108,7 @@ function build(res){
     m.computeWorldMatrix(true);
     const inv=m.parent?m.parent.computeWorldMatrix(true).clone().invert():BABYLON.Matrix.Identity();
     const raw=m.name.replace(/_primitive\d+$/,'').replace(/\.\d+$/,''), sm=raw.match(/^(L|R|Left|Right)_(.+)$/);
-    const id=sm?sm[2]:raw, info=ANATOMY[id]||{n:[id.replace(/_/g,' '),id.replace(/_/g,' ')]};
+    const id=sm?sm[2]:raw, info=ANATOMY[id]||{n:id.replace(/_/g,' ')};
     if(!ANATOMY[id]) console.warn('No anatomy entry for',id);
     // glTF marks these materials OPAQUE, which ignores mesh.visibility; null lets Babylon blend faded parts
     if(m.material.transparencyMode===0) m.material.transparencyMode=null;
@@ -124,7 +116,7 @@ function build(res){
   }
   for(const [i,p] of parts.entries()){
     p.i=i;
-    p.searchText=norm(p.info.n.join(' ')+' '+(p.info.s||'')+' '+p.id.replace(/_/g,' '));
+    p.searchText=norm(p.info.n+' '+(p.info.s||'')+' '+p.id.replace(/_/g,' '));
     const layer=partGroups.get(p.layer);
     layer.parts.push(p);
     if(!layer.groups.has(p.info)) layer.groups.set(p.info,[]);
@@ -134,7 +126,7 @@ function build(res){
   cam.lowerRadiusLimit=S*.06; cam.upperRadiusLimit=S*4; cam.minZ=S*.01; cam.maxZ=S*40;
   buildStage();
 }
-const label=(p,withSide=true)=>{ const n=tx(p.info.n); if(!withSide||!p.side) return n; return lang==='ar'?`${n} (${t(p.side)})`:`${t(p.side)} ${n.charAt(0).toLowerCase()+n.slice(1)}`; };
+const label=(p,withSide=true)=>{ const n=p.info.n; if(!withSide||!p.side) return n; return `${t(p.side)} ${n.charAt(0).toLowerCase()+n.slice(1)}`; };
 
 /* ---------- dissection tray on a dark bench, inside a hologram projector ring ---------- */
 function buildStage(){
@@ -145,7 +137,7 @@ function buildStage(){
   const solid=(name,prof,mat)=>{ const paths=prof.map(([o,y])=>ring(o*u,floorY+y*u)), [,yl]=prof[prof.length-1];
     paths.push(paths[0].map(()=>new V3(0,floorY+yl*u,cz)));
     const m=BABYLON.MeshBuilder.CreateRibbon(name,{pathArray:paths,closePath:true,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
-    m.material=mat; m.parent=trayRoot; m.isPickable=false; m.receiveShadows=true; stage.push(m); return m; };
+    m.material=mat; m.parent=trayRoot; m.isPickable=false; m.receiveShadows=!lite; stage.push(m); return m; };
   const steel=new BABYLON.PBRMaterial('steel',scene); steel.metallic=.95; steel.roughness=.34; steel.albedoColor=new C3(.78,.81,.82);
   const wax=new BABYLON.PBRMaterial('wax',scene); wax.metallic=0; wax.roughness=.62; wax.albedoColor=new C3(.045,.1,.17);
   solid('trayBody',[[9.6,2.6],[12.5,3],[12.8,2.5],[12.4,2.2],[10.6,1.9],[8.8,-5],[6.4,-6]],steel);
@@ -171,15 +163,11 @@ function buildStage(){
   hg.addColorStop(0,'rgba(8,32,33,.62)'); hg.addColorStop(1,'rgba(8,32,33,0)'); h.fillStyle=hg; h.fillRect(0,0,256,256); st.update(); st.hasAlpha=true;
   const cs=BABYLON.MeshBuilder.CreateGround('contact',{width:hx*3.3,height:hz*3},scene); cs.position.set(-u*3,floorY-6.05*u,cz+u*3); cs.parent=trayRoot; cs.isPickable=false;
   const cm=new BABYLON.StandardMaterial('csMat',scene); cm.disableLighting=true; cm.emissiveColor=new C3(.005,.02,.05); cm.opacityTexture=st; cs.material=cm; cs.alphaIndex=1; stage.push(cs);
-  // Scan curtain used by the intro
-  const ct=new BABYLON.DynamicTexture('scanT',512,scene,true), k2=ct.getContext(); k2.strokeStyle='#fff';
-  const vg=k2.createRadialGradient(256,256,30,256,256,256); vg.addColorStop(0,'rgba(255,255,255,.34)'); vg.addColorStop(1,'rgba(255,255,255,.05)'); k2.fillStyle=vg; k2.fillRect(0,0,512,512);
-  for(let i=0;i<=32;i++){ k2.globalAlpha=i%8?.22:.6; k2.lineWidth=i%8?1:2; k2.beginPath(); k2.moveTo(i*16,0); k2.lineTo(i*16,512); k2.moveTo(0,i*16); k2.lineTo(512,i*16); k2.stroke(); } k2.globalAlpha=1; k2.lineWidth=10; k2.strokeRect(0,0,512,512); ct.update(); ct.hasAlpha=true;
-  const sm=new BABYLON.StandardMaterial('scanM',scene); sm.disableLighting=true; sm.emissiveColor=new C3(.35,.88,1); sm.specularColor=C3.Black(); sm.opacityTexture=ct; sm.backFaceCulling=false; sm.disableDepthWrite=true; sm.alphaMode=BABYLON.Engine.ALPHA_ADD;
-  scan=BABYLON.MeshBuilder.CreatePlane('scan',{width:S*.56,height:S*.46},scene); scan.material=sm; scan.isPickable=false; scan.isVisible=false; scan.position.set(0,floorY+S*.22,0); scan.alphaIndex=5;
   key.position=C.subtract(key.direction.scale(S*2)); key.autoUpdateExtends=true;
-  shadow=new BABYLON.ShadowGenerator(lite?1024:2048,key); shadow.usePercentageCloserFiltering=true; shadow.filteringQuality=lite?BABYLON.ShadowGenerator.QUALITY_MEDIUM:BABYLON.ShadowGenerator.QUALITY_HIGH; shadow.bias=.002; shadow.darkness=.2;
-  shadow.getShadowMap().refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;   // re-rendered only when reshadow() is called
+  if(!lite){
+    shadow=new BABYLON.ShadowGenerator(1024,key); shadow.usePercentageCloserFiltering=true; shadow.filteringQuality=BABYLON.ShadowGenerator.QUALITY_MEDIUM; shadow.bias=.002; shadow.darkness=.2;
+    shadow.getShadowMap().refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+  }
 }
 const reshadow=()=>{ if(shadow&&scene.shadowsEnabled) shadow.getShadowMap().resetRefreshCounter(); };
 function updateStage(){
@@ -193,8 +181,10 @@ function updateStage(){
 }
 
 /* ---------- visibility / explode ---------- */
+const exteriorLayers=new Set(['skin','eyes','teeth']);
 function refresh(){
-  const filmLayers=film?.shots[film.i]?.layers;
+  const intact=lite&&!Learn.task&&!hidden.size&&!isolated&&!ghosts.size&&ls.skin.on&&ls.skin.opacity===1&&
+    !peel&&!peelT&&!sepT&&!radT&&(!sel||exteriorLayers.has(sel.layer));
   for(const p of parts){
     const L=byId[p.layer], st=ls[p.layer];
     let v=st.opacity*(1-Math.min(Math.max(peel-L.rank,0),1));
@@ -202,10 +192,9 @@ function refresh(){
     if(ghosts.has(p)) v*=.12;
     if(hidden.has(p)) v=0;
     p.vis=v; p.mesh.visibility=v>.99?1:v;
-    p.mesh.isVisible=st.on&&v>.01&&(!filmLayers||filmLayers.has(p.layer));
+    p.mesh.isVisible=st.on&&v>.01&&(!intact||exteriorLayers.has(p.layer));
     p.mesh.isPickable=p.mesh.isVisible&&v>.25;
   }
-  if(mode==='film') return;
   if(shadow){ shadow.getShadowMap().renderList=parts.filter(p=>p.mesh.isVisible&&p.vis>.6).map(p=>p.mesh); reshadow(); }
   wake();
   // Judge by where the depth is heading: on the way up from a deeper layer the part is still faded out for a moment
@@ -290,15 +279,15 @@ function goView(v,snd){ wake(); if(snd) sfx('whoosh'); focus={target:C.clone(),r
 
 function renderCard(){
   const c=$('#card'); c.hidden=!sel; if(!sel) return;
-  const L=byId[sel.layer], d=sel.info, row=k=>d[k]?`<dt>${t(k)}</dt><dd>${tx(d[k])}</dd>`:'';
+  const L=byId[sel.layer], d=sel.info, row=k=>d[k]?`<dt>${t(k)}</dt><dd>${d[k]}</dd>`:'';
   c.style.setProperty('--c',L.glow);
-  c.innerHTML=`<div class="hd"><div class="sys">${IC[L.id]}${tx(L.n)}</div><h2>${label(sel)}</h2>
-    <p class="sci">${lang==='ar'?`<span dir="ltr">${d.n[1]}</span>`:''}${d.s&&d.s!==d.n[1]?`${lang==='ar'?'<br>':''}<i dir="ltr" lang="la">${d.s}</i>`:''}</p>
+  c.innerHTML=`<div class="hd"><div class="sys">${IC[L.id]}${L.n}</div><h2>${label(sel)}</h2>
+    <p class="sci">${d.s&&d.s!==d.n?`<i dir="ltr" lang="la">${d.s}</i>`:''}</p>
     <button id="x" aria-label="${t('close')}">${IC.x}</button></div>
-   <div class="bd"><p class="summary">${tx(d.f||d.a||d.w||d.n)}</p>
+   <div class="bd"><p class="summary">${d.f||d.a||d.w||d.n}</p>
     <details class="info-details"><summary>${t('details')}${IC.chev}</summary>
     <dl>${row('w')}${row('o')}${row('i')}${d.f?row('a'):''}</dl>
-    ${d.k?`<p class="note">${tx(d.k)}</p>`:''}
+    ${d.k?`<p class="note">${d.k}</p>`:''}
     <p class="src">${t('src')} <a href="https://www.gutenberg.org/ebooks/77560" target="_blank" rel="noopener"><bdi>Ecker, The Anatomy of the Frog (1889)</bdi></a></p></details></div>
    <div class="ft"><button class="btn nav" id="bP" aria-label="${t('prev')}">${IC.prev}</button><button class="btn" id="bF">${t('focus')}</button>
     <button class="btn" id="bI" aria-pressed="${isolated===sel}">${t('isolate')}</button><button class="btn" id="bH">${t('hide')}</button>
@@ -331,7 +320,7 @@ scene.onPointerObservable.add(pi=>{
   if(pi.type===P.POINTERDOUBLETAP){ const [p,at]=hit(); if(p) select(p,{at,focus:true}); }
 });
 addEventListener('keydown',e=>{
-  if(mode!=='lab'){ if(mode==='film'&&e.key==='Escape') enterLab(); return; }
+  if(mode!=='lab'||!introPanel.hidden) return;
   if(e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey) { if(e.key==='Escape') e.target.blur(); return; }
   ({Escape:()=>Learn.task?Learn.set(null):select(null),KeyF:()=>sel&&focusOn(sel),KeyI:isolate,KeyH:hide})[e.key==='Escape'?'Escape':e.code]?.();
 });
@@ -339,7 +328,7 @@ addEventListener('keydown',e=>{
 /* ---------- rail ---------- */
 const paint=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min)*100+'%');
 document.addEventListener('input',e=>{ if(e.target.type==='range') paint(e.target); });
-const norm=s=>s.toLowerCase().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const norm=s=>s.toLowerCase();
 function renderLayers(){
   const q=norm($('#search').value.trim()); let any=false;
   $('#layers').innerHTML=LAYERS.map(l=>{
@@ -348,8 +337,8 @@ function renderLayers(){
     if(q&&!visibleGroups.length) return ''; any=true;
     const rows=visibleGroups.map(g=>{ const one=g.length===1;
       return `<div class="pt ${one&&g[0]===sel?'sel':''}"><button data-i="${g[0].i}">${label(g[0],one)}</button>${one?'':g.map(p=>`<button class="sd ${p===sel?'sel':''}" data-i="${p.i}" aria-label="${label(p)}" title="${label(p)}">${t(p.side+'s')}</button>`).join('')}</div>`; }).join('');
-    return `<div class="lay ${st.on?'':'off'}" style="--c:${l.glow}"><button class="nm" data-x="${l.id}" aria-expanded="${!!open}"><span class="ico">${IC[l.id]}</span><span class="lt">${tx(l.n)}</span><span class="ct">${layerParts.length}</span>${IC.chev}</button>
-      <button class="tog" role="switch" data-e="${l.id}" aria-checked="${st.on}" aria-label="${t('toggle')}: ${tx(l.n)}" title="${t('toggle')}"></button></div>
+    return `<div class="lay ${st.on?'':'off'}" style="--c:${l.glow}"><button class="nm" data-x="${l.id}" aria-expanded="${!!open}"><span class="ico">${IC[l.id]}</span><span class="lt">${l.n}</span><span class="ct">${layerParts.length}</span>${IC.chev}</button>
+      <button class="tog" role="switch" data-e="${l.id}" aria-checked="${st.on}" aria-label="${t('toggle')}: ${l.n}" title="${t('toggle')}"></button></div>
       ${open?`<div class="sub">${q?'':`<div class="op"><label for="o-${l.id}">${t('opacity')}</label><input id="o-${l.id}" type="range" min="0.05" max="1" step="0.05" value="${st.opacity}" data-o="${l.id}"><button class="btn" data-s="${l.id}" aria-pressed="${solo===l.id}">${t('solo')}</button></div>`}${rows}</div>`:''}`;
   }).join('');
   if(!any) $('#layers').innerHTML=`<p class="none">${t('noRes')}</p>`;
@@ -370,7 +359,7 @@ $('#search').oninput=renderLayers;
 /* ---------- dock ---------- */
 $('#stages').onclick=e=>{ const b=e.target.closest('button'); if(b) setPeel(+b.dataset.p); };
 $('#peel').oninput=e=>{ const v=+e.target.value; stageHit(v); peelT=peel=v; refresh(); markStage(); };
-const spread=()=>{ if(ghosts.size){ghosts.clear();refresh();} if(!sel) focus={target:C.clone(),radius:fit()}; };
+const spread=()=>{ ghosts.clear(); refresh(); if(!sel) focus={target:C.clone(),radius:fit()}; };
 $('#sep').oninput=e=>{sepT=+e.target.value; spread();}; $('#rad').oninput=e=>{radT=+e.target.value; spread();};
 $$('[data-view]').forEach(b=>b.onclick=()=>goView(b.dataset.view,true));
 $('#rot').onclick=()=>{ spin=!spin; $('#rot').setAttribute('aria-pressed',spin); };
@@ -411,39 +400,37 @@ document.addEventListener('keydown',e=>{
   else if($('#rail').classList.contains('open')){ showRail(false); $('#fab').focus(); e.stopImmediatePropagation(); }
   else if(!$('#advanced').hidden&&!sel&&!Learn.task){ $('#more').click(); $('#more').focus(); e.stopImmediatePropagation(); }
 },{capture:true});
-$('#replay').onclick=()=>playFilm();
 $('#showAll').onclick=()=>{ hidden.clear(); refresh(); };
 function resetLab(){
   hidden.clear(); ghosts.clear(); isolated=solo=null; sepT=radT=0; $('#sep').value=$('#rad').value=0; paint($('#sep')); paint($('#rad')); spin=false; $('#rot').setAttribute('aria-pressed',false);
   LAYERS.forEach(l=>Object.assign(ls[l.id],{on:true,opacity:1,open:false})); $('#search').value=''; select(null); setPeel(0); refresh();
 }
 $('#reset').onclick=()=>{ resetLab(); goView('home'); };
-function applyLang(){
-  document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+function labelControls(){
+
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  $('#search').placeholder=t('search'); $('#search').setAttribute('aria-label',t('search')); $('#lang').textContent=lang==='ar'?'EN':'ع'; $('#lang').setAttribute('aria-label',lang==='ar'?'English':'العربية');
-  $('#stages').innerHTML=STAGES.map((s,i)=>`<button data-p="${i}">${tx(s)}</button>`).join(''); markStage();
-  for(const [id,k] of [['snd','sound'],['snd2','sound'],['fab','search'],['rail-close','close'],['more','controls'],['menu-toggle','menu']]){ $('#'+id).setAttribute('aria-label',t(k)); $('#'+id).title=t(k); }
+  $('#search').placeholder=t('search'); $('#search').setAttribute('aria-label',t('search'));
+  $('#stages').innerHTML=STAGES.map((s,i)=>`<button data-p="${i}">${s}</button>`).join(''); markStage();
+  for(const [id,k] of [['snd','sound'],['fab','search'],['rail-close','close'],['more','controls'],['menu-toggle','menu']]){ $('#'+id).setAttribute('aria-label',t(k)); $('#'+id).title=t(k); }
   $('#snd span').textContent=t('sound');
   for(const [id,k,icon] of [['replay','replay','film'],['fs','full','full']]) $('#'+id).innerHTML=IC[icon]+`<span>${t(k)}</span>`;
   $('#stages').setAttribute('aria-label',t('dissect'));
   $('#systems').setAttribute('aria-label',t('layers'));
-  $('#systems').innerHTML=LAYERS.map(l=>`<button type="button" class="btn" data-layer="${l.id}" aria-controls="rail" aria-label="${tx(l.n)}" title="${tx(l.n)}" style="--layer:${l.glow}">${IC[l.id]}</button>`).join('');
+  $('#systems').innerHTML=LAYERS.map(l=>`<button type="button" class="btn" data-layer="${l.id}" aria-controls="rail" aria-label="${l.n}" title="${l.n}" style="--layer:${l.glow}">${IC[l.id]}</button>`).join('');
   markSystems();
   $('#modes').setAttribute('aria-label',t('tools'));
   $$('#modes [data-m]').forEach(b=>b.setAttribute('aria-label',t(b.dataset.m)));
-  $('#lang2').textContent=$('#lang').textContent;
-  $('#lang2').setAttribute('aria-label',$('#lang').getAttribute('aria-label'));
+
+
   renderLayers(); renderCard(); Learn.redraw();
 }
-$('#lang').onclick=$('#lang2').onclick=()=>{ lang=lang==='ar'?'en':'ar'; applyLang(); if(parts.length) refresh(); };
 
 /* ---------- frame ---------- */
 /* Keep the specimen centred in the area the panels leave free */
 const panel=()=>Learn.task?$('#guide'):$('#card');       // the sheet that describes the selected part
 function freeArea(){
   const W=innerWidth, H=innerHeight;
-  if(mode!=='lab') return {l:0,r:W,a:0,b:mode==='title'?H*.6:H,W,H,f:1};
+  if(mode!=='lab') return {l:0,r:W,a:0,b:H,W,H,f:1};
   const vis=e=>e.getClientRects().length>0; let l=0,r=W,b=H; const dk=$('#dock'), a=$('#bar').getBoundingClientRect().bottom;
   if(!phone()){ for(const e of [$('#rail'),panel()]) if(vis(e)){ const q=e.getBoundingClientRect(); if(q.left+q.width/2<W/2) l=Math.max(l,q.right); else r=Math.min(r,q.left); } if(vis(dk)) b=dk.getBoundingClientRect().top; }
   else { const e=vis(panel())?panel():dk; if(vis(e)) b=e.getBoundingClientRect().top; }
@@ -464,7 +451,6 @@ function drawLead(){
 scene.onBeforeRenderObservable.add(()=>{
   if(!trayRoot) return; const dt=Math.min(engine.getDeltaTime()/1000,.1), k=calm?1:1-Math.exp(-dt*8);
   lamp+=(lampT-lamp)*(calm?1:1-Math.exp(-dt*2.5)); pulse*=Math.exp(-dt*2.2);
-  if(mode==='title'&&!calm) cam.alpha+=dt*.12; if(mode==='film') filmStep();
   if(Math.abs(sepT-sepC)>1e-4||Math.abs(radT-radC)>1e-4||dirty){ sepC+=(sepT-sepC)*k; radC+=(radT-radC)*k;
     if(Math.abs(sepT-sepC)<1e-3&&Math.abs(radT-radC)<1e-3){sepC=sepT;radC=radT;} applyExplode(); dirty=false; }
   if(peel!==peelT){ peel+=(peelT-peel)*k; if(Math.abs(peelT-peel)<.01) peel=peelT; refresh(); }
@@ -477,114 +463,12 @@ scene.onBeforeRenderObservable.add(()=>{
   frameOffset(k); updateStage(); FX.frame(dt,trayK);
 });
 scene.onAfterRenderObservable.add(()=>{ if(trayRoot) drawLead(); });
-/* ---------- cinematic intro ----------
-   The scan curtain is real: each layer has its own material, and a clip plane travelling with the curtain cuts it away. */
-const setClip=(layer,sign,z)=>{ const m=parts.find(p=>p.layer===layer).mesh.material; const c=clips[layer]||(clips[layer]=new BABYLON.Plane(0,0,-1,-9)); c.normal.z=sign; c.d=-sign*z; m.clipPlane=c; };
-const clearClip=l=>{ parts.find(p=>p.layer===l).mesh.material.clipPlane=null; }, clearClips=()=>{ clearClip('skin'); clearClip('muscle'); FX.scanOff(); };
-let film=null, filmNo=0;
-const INTRO_RATE=1.4;
-const exteriorLayers=new Set(['skin','eyes','teeth']);
-const surfaceLayers=new Set([...exteriorLayers,'muscle']);
-const introPixelRatio=()=>Math.min(dpr,Math.sqrt((lite?250000:900000)/(innerWidth*innerHeight)));
-function storyboard(){
-  const eye=parts.find(p=>p.id==='eye'&&p.c0.x>0).c0, z0=C.z-S*.47, z1=C.z+S*.47, far=Math.max(1,.95/(innerWidth/innerHeight));   // pull back on portrait screens
-  const at=(a,b,r,t=C,w=far)=>({a,b,r:r*S*w,t}), sweep=(u,a,b)=>a+(b-a)*u;
-  const side=at(.1,1.2,1.15), back=at(-.5,1,1.35), wide=at(-.95,1.12,far>1?2.1:1.6);
-  const home=at(...VIEWS.home,1.75);
-  return [
-   {d:3.2,from:at(-.75,1.42,.2,eye,1),to:at(-.3,1.3,.36,eye,1),still:home,depth:0,layers:exteriorLayers,cut:true},
-   {d:4.2,from:at(.75,1.25,1),to:side,still:side,depth:1,layers:surfaceLayers,cut:true,run:u=>{ const z=sweep(u,z0,z1); setClip('skin',-1,z); curtain(z,u); }},
-   {d:3.8,from:side,to:back,still:back,depth:2,run:u=>{ const z=sweep(u,z1,z0); setClip('skin',-1,9); setClip('muscle',1,z); curtain(z,u); }},
-   {d:3.8,from:back,to:wide,still:wide,depth:2,spread:true,start:()=>{ scan.isVisible=false; peel=peelT=2; clearClips(); sepT=.75; radT=.5; }},
-   {d:2.6,from:wide,to:home,still:home,depth:0,layers:exteriorLayers,start:()=>{ sepT=radT=0; peel=peelT=0; pulse=1; }},
-  ];
-}
-function curtain(z,u){ scan.isVisible=true; scan.position.x=C.x; scan.position.z=z; scan.visibility=Math.min(1,u*8,(1-u)*8); FX.scanAt(z,scan.visibility); }
-function caption(i){ $('#cap').textContent=t('film')(parts.length)[i]; }
-function setMode(m){ mode=m; document.body.className='ready '+m; cam[m==='lab'?'attachControl':'detachControl'](canvas,true); wake(3000); }
-function frameFilmStill({t,a,b,r}){
-  cam.target=t.clone(); cam.alpha=a; cam.beta=b; cam.radius=r;
-}
-function playFilm(){
-  if(Learn.task) Learn.set(null,true);
-  $('#lab-menu').open=false;
-  Sound.drop('ambience',.5); Sound.drop('intro',.2);
-  const no=++filmNo, shots=storyboard();
-  resetLab(); focus=null; lampT=1;
-  cam.inertialAlphaOffset=cam.inertialBetaOffset=cam.inertialRadiusOffset=0;
-  cam.inertialPanningX=cam.inertialPanningY=0;
-  cam.targetScreenOffset.set(0,0);
-  $('#cap').textContent=''; $('#cut').style.opacity=0;
-  film={i:-1,elapsed:0,shotStart:0,lastFrame:null,shots,reduced:calm,
-    rate:calm?1:INTRO_RATE,ratio:introPixelRatio(),slowFrames:0,labShadows:scene.shadowsEnabled};
-  // The tray keeps its contact shadow. Avoid the moving specimen's shadow pass during playback.
-  scene.shadowsEnabled=false;
-  engine.setHardwareScalingLevel(1/film.ratio);
-  setMode('film'); $('#skip').focus({preventScroll:true});
-  Sound.unlock('intro').then(buffer=>{
-    if(no===filmNo&&film&&buffer&&film.elapsed<buffer.duration) Sound.hold('intro',{at:film.elapsed,rate:film.rate});
-  });
-}
-function filmStep(){
-  // Follow visible wall time so audio policy and dropped frames cannot stall the intro.
-  const f=film, now=performance.now();
-  if(f.lastFrame!==null) f.elapsed+=(now-f.lastFrame)*f.rate/1000;
-  f.lastFrame=now;
-  let s=f.shots[f.i];
-  if(!s||f.elapsed>=f.shotStart+s.d){
-    if(s){ if(!f.reduced) s.run?.(1); f.shotStart+=s.d; }
-    s=f.shots[++f.i];
-    if(!s) return enterLab();
-    // Even a long render stall must not skip an entire scene or caption.
-    f.elapsed=Math.min(f.elapsed,f.shotStart+.25);
-    caption(f.i);
-    if(f.reduced){
-      // Keep each scene still, including the camera and the specimen layers.
-      peel=peelT=s.depth; sepC=sepT=s.spread ? .75 : 0; radC=radT=s.spread ? .5 : 0;
-      applyExplode();
-      frameFilmStill(s.still);
-    } else s.start?.();
-    refresh();
-  }
-  if(f.reduced) return;
-  const t=f.elapsed-f.shotStart, u=t/s.d, e=.5-.5*Math.cos(Math.PI*u), mix=(a,b)=>a+(b-a)*e; s.run?.(e);
-  cam.target=V3.Lerp(s.from.t,s.to.t,e);                                        // first: setting the target recomputes the angles
-  cam.alpha=mix(s.from.a,s.to.a); cam.beta=mix(s.from.b,s.to.b); cam.radius=mix(s.from.r,s.to.r);
-  const next=f.shots[f.i+1]; $('#cut').style.opacity=Math.max(0,s.cut?1-t/.5:0,next?.cut?1-(s.d-t)/.35:0);
-}
-function enterLab(){
-  const wasFilm=!!film, played=film&&film.i>=film.shots.length;
-  Sound.drop('intro',played?1.2:.4);
-  if(film){
-    scene.shadowsEnabled=film.labShadows;
-    engine.setHardwareScalingLevel(1/dpr);
-  }
-  film=null; scan.isVisible=false; clearClips(); $('#cut').style.opacity=0; lampT=1;
-  resetLab(); setMode('lab');
-  if(wasFilm) refresh();
-  goView('home');
-  Sound.unlock('ambience').then(()=>{ if(mode==='lab') Sound.hold('ambience',{gain:.8,fade:2}); });
-}
-
 /* ---------- render loop: draws only while something is changing ---------- */
 const moving=()=>FX.alive||focus||spin||peel!==peelT||sepC!==sepT||radC!==radT||pulse>.01||Math.abs(lampT-lamp)>.01||cam.inertialAlphaOffset||cam.inertialBetaOffset||cam.inertialRadiusOffset;
 let slow=0, drawn=0;
 engine.runRenderLoop(()=>{
-  if(film){
-    if(document.hidden) return;
-    const frameGap=performance.now()-(film.lastFrame??performance.now());
-    if(!film.reduced&&film.ratio>.55){
-      film.slowFrames=frameGap>46?film.slowFrames+1:0;
-      if(film.slowFrames>=4){
-        film.ratio=Math.max(.55,film.ratio*.8);
-        engine.setHardwareScalingLevel(1/film.ratio);
-        film.slowFrames=0;
-      }
-    }
-    scene.render(); drawn++;
-    return;
-  }
-  if(mode==='lab'&&performance.now()>until&&!moving()) return;
+  if(mode!=='lab'||!introPanel.hidden||document.hidden) return;
+  if(performance.now()>until&&!moving()) return;
   scene.render(); drawn++;
   // Trade resolution for smoothness on slow devices; gaps over 100 ms are a hidden or throttled page, not a slow one
   const dt=engine.getDeltaTime(); slow=dt>30&&dt<100?slow+1:Math.max(0,slow-2);
@@ -592,12 +476,8 @@ engine.runRenderLoop(()=>{
 });
 for(const e of ['pointerdown','pointermove','wheel','keydown','input','click','focusin']) addEventListener(e,()=>wake(),{passive:true,capture:true});
 addEventListener('resize',()=>{
-  engine.resize(); wake();
-  if(film){
-    film.ratio=Math.min(film.ratio,introPixelRatio());
-    engine.setHardwareScalingLevel(1/film.ratio);
-    film.shots=storyboard();
-    if(film.reduced&&film.i>=0) frameFilmStill(film.shots[film.i].still);
-  } else if(mode==='lab'&&!sel&&parts.length) focus={target:C.clone(),radius:fit()};
+  dpr=Math.min(dpr,resolutionLimit());
+  engine.setHardwareScalingLevel(1/dpr); engine.resize(); wake();
+  if(mode==='lab'&&!sel&&parts.length) focus={target:C.clone(),radius:fit()};
 });
-document.addEventListener('visibilitychange',()=>{ if(film) film.lastFrame=performance.now(); wake(); });
+document.addEventListener('visibilitychange',()=>wake());

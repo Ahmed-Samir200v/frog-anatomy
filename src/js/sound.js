@@ -3,8 +3,8 @@ const Sound=(()=>{
   const EFFECTS=['hover','select','close','on','off','stage','whoosh','correct','wrong','complete','heart'];
   const LOOP={ambience:[.25,32.25]}, buf={}, live={};
   const pending=new Map();
-  let ctx=null, master=null, narrationMix=null, ducked=false, muted=false, effectsStarted=false;
-  try{ muted=localStorage.getItem('frog-muted')==='1'; }catch(e){}
+  let ctx=null, master=null, narrationMix=null, ducked=false, muted=true, effectsStarted=false;
+  try{ muted=localStorage.getItem('frog-muted')!=='0'; }catch(e){}
   function load(name){
     if(buf[name]) return Promise.resolve(buf[name]);
     if(pending.has(name)) return pending.get(name);
